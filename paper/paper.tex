@@ -1,0 +1,629 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\bS}{\mathbf{S}}
+
+\title{\textbf{Optimal Cutoff-Weight Quantum Infrared Sum Rules, Exact $(2d+1)$-Site XXZ Star $\lambda$-Convexity, and Machine-Checked Spin-$1/2$ Reflection-Positivity Thresholds}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026 \quad $\cdot$ \quad AIRR Record \texttt{ARR-2026-1EPAGKN6G18A18C8}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We introduce a unified one-parameter cutoff-weight quantum infrared sum rule and an exact $(2d+1)$-site spin-$1/2$ XXZ star spectral-convexity framework that strictly sharpens classical reflection-positivity bounds of Dyson, Lieb, and Simon (DLS, 1978), Kennedy, Lieb, and Shastry (KLS, 1988), and Kubo and Kishi (1988) across hypercubic lattices $\ZZ^d$ ($d \in \{2,3,4,5\}$). First, interpolating the constant DLS weight $W \equiv 1$ and the half-zone KLS weight $W_0(u) = \max(0, \mp u)$ via the cutoff family $W_\alpha(u) = \max(0, \alpha \mp u)$ ($\alpha \ge 0$) yields a concave variational lower bound on the spontaneous condensate $m_Q^2(\beta)$ with exact derivative $M'(\alpha) = \frac{1}{4} - \int_{\{\mp\gamma > -\alpha\}} g_{\mathrm{FB}}(k)\,\frac{dk}{(2\pi)^d}$, resolving the dimensional crossover between KLS and DLS. Second, we diagonalize the $(2d+1)$-site spin-$1/2$ XXZ star Hamiltonian in closed form for all $d \ge 1$ and $\lambda \ge 0$, exhibiting an exact ground-state level crossing at the isotropic Heisenberg point $\lambda = 1$; convexity in $\lambda$ yields the universal square-root-free transverse-model correlation bound $0 \le -\langle S_0^z S_{e_1}^z\rangle_{T=0}^{\mathrm{XY}} \le \frac{d+1}{4d} - e_{\mathrm{XY}}^{\mathrm{LB}} \le \frac{1}{4d}$ (improving the trivial Cauchy--Schwarz bound $1/4$ by a factor of $d$), with finite-$T$ extension via monotonic pressure secants $\phi(\beta,\Delta)/\beta$. Third, we build an AST-audited, stdlib-only, zero-float exact-$\QQ$ verifier (combining Ostrowski--Weyl integer congruence on the $2\times 2\times 2$ cube, cube-symmetrized L\"owdin Bogoliubov--Peierls trial states, inverse-Cholesky strict diagonal dominance on weighted $3\times 3$ clusters, complete-monotonicity trapezoid certification of Watson and half-Watson integrals $I_d, J_d$, and degree-24 polynomial envelopes) paired with a standalone pure-\texttt{Init} Lean~4.36.0 formalization of 10 core algebraic/analytic lemmas and 3 summary parity checks ($0$ \texttt{sorry}, $0$ warnings). Across 14 spin-$1/2$ benchmarks, we machine-certify full infinite half-line finite-$T$ ordering $[\beta_{\mathrm{cert}}, \infty)$ for 3D/4D/5D Heisenberg antiferromagnets ($T_c \ge 1/4$, $20/29$, $25/22$; pure cutoff gains $+59.6\%$, $+46.0\%$, $+5.6\%$ over same-energy KLS/DLS) and 3D/4D/5D Quantum XY / hard-core Bose--Einstein condensates ($T_c \ge 100/171 \approx 0.5848$, $100/101$, $10/7$; pure cutoff gains $+13.5\%$, $+4.8\%$, $+2.5\%$ over same-energy baselines, and $20.9\times$ over raw 3D DLS), lift the 2D $T=0$ Quantum XY condensate to $m_{xy}^2 \ge 0.018310$ ($+20.9\%$ pure cutoff gain; $+59.2\%$ over KLS 1988 \emph{PRL}'s $0.0115$), and certify 2D $T=0$ easy-plane XXZ order continuously across $0 \le \Delta \le 3/20 = 0.15$ (improving Kubo--Kishi 1988's $\Delta < 0.13$ with a zero-float continuous-interval certificate, while noting Nishimori et al.\ 1989's numerical-cluster threshold $\Delta < 0.20$).
+\end{abstract}
+
+\noindent\textbf{Keywords:} quantum Heisenberg antiferromagnet, quantum XY model, XXZ model, reflection positivity, infrared bounds, Falk--Bruch inequality, long-range order, computer-assisted proof, Lean~4.
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Establishing spontaneous continuous symmetry breaking (long-range order, LRO) in quantum lattice spin systems via reflection positivity is a cornerstone of rigorous statistical mechanics. Dyson, Lieb, and Simon~\cite{DLS1978} combined Gaussian domination across bond-bisecting planes with the Falk--Bruch susceptibility-fluctuation inequality~\cite{FalkBruch1969} to prove finite-temperature N\'eel order in spin-$S$ quantum Heisenberg antiferromagnets for $d \ge 3, S \ge 1$, as well as for $S = 1/2$ in $d \ge 4$ and for the spin-$1/2$ quantum XY model in $d \ge 3$. Kennedy, Lieb, and Shastry~\cite{KLS1988JSP,KLS1988PRL} introduced the half-zone momentum weight $W_0(\gamma(k)) = \max(0, \mp\gamma(k))$ to suppress short-wavelength quantum fluctuations, proving N\'eel order in the 3D spin-$1/2$ Heisenberg antiferromagnet at $T=0$ and sufficiently low $T > 0$~\cite{KLS1988JSP} and off-diagonal long-range order (Bose--Einstein condensation of hard-core lattice bosons) in the 2D spin-$1/2$ quantum XY model at $T=0$ with $m_{xy}^2 \ge 0.0115$~\cite{KLS1988PRL}. Kubo and Kishi~\cite{KuboKishi1988} applied the KLS weight to the 2D spin-$1/2$ XXZ antiferromagnet to establish ground-state LRO for $0 \le \Delta < 0.13$ and $\Delta > 1.78$, which Nishimori, Kubo, Ozeki, Tomita, and Kishi~\cite{NishimoriOzeki1989,NishimoriEtAl1989} subsequently extended to $0 \le \Delta < 0.20$ and $\Delta > 1.72$ using refined ground-state energy bounds.
+
+Meanwhile, Quantum Monte Carlo (QMC) simulations place the 3D spin-$1/2$ Heisenberg N\'eel temperature at $T_c/J = 0.946 \pm 0.001$~\cite{Sandvik1998} and the 3D hard-core boson / spin-$1/2$ XY superfluid transition at $T_c/J \approx 1.008$ (equivalently $T_c/t \approx 2.016$ with $J=2t$)~\cite{CarrasquillaRigol2012}. Closing the gap between rigorous reflection-positivity lower bounds and QMC transitions, while eliminating floating-point uncertainty, runs into two structural bottlenecks in the classical DLS/KLS machinery:
+\begin{enumerate}
+    \item \textbf{Suboptimal momentum weighting:} DLS uses the constant weight $W \equiv 1$ across the full Brillouin zone $[-\pi,\pi]^d$ (retaining the worst short-wavelength quantum fluctuations), while KLS truncates sharply at $\gamma(k) = 0$ via $W_0(u) = \max(0, \mp u)$ (discarding modes near $\gamma(k) = 0$ whose sum-rule contribution still exceeds their Falk--Bruch cost). As dimension $d$ varies, KLS beats DLS in low $d$ whereas DLS beats KLS in higher $d$; neither endpoint is optimal.
+    \item \textbf{Crude auxiliary correlation bounds in XY and XXZ models:} In the transverse double commutator $C_k^{xx}$ of the quantum XY and easy-plane XXZ models, the longitudinal correlation $e_{zz} := -\langle S_0^z S_{e_1}^z\rangle \ge 0$ enters with positive weight $2d\gamma(k)e_{zz}$ on $\{\gamma(k) > 0\}$. Bounding $e_{zz}$ trivially by the spin-$1/2$ Cauchy--Schwarz limit $1/4$ collapses raw 3D finite-$T$ DLS to $T_c \approx 0.0280$ and weakens $T=0$ condensate bounds.
+\end{enumerate}
+
+\subsection{Hamiltonians, Order Parameters, and Notation}
+
+On the $d$-dimensional periodic hypercubic lattice $\Lambda_L = (\ZZ / L\ZZ)^d$ with even $L$ ($|\Lambda_L| = L^d$) and undirected nearest-neighbor bond set $\mathcal{E}_L$ ($|\mathcal{E}_L| = d L^d$), consider the spin-$1/2$ XXZ Hamiltonian with anisotropy $\Delta \ge 0$ and unit transverse coupling ($J = 1$):
+\begin{equation}\label{eq:H_XXZ}
+H_{\Lambda_L}(\Delta) \;=\; \sum_{\langle x,y\rangle \in \mathcal{E}_L} \Bigl( -(S_x^x S_y^x + S_x^y S_y^y) + \Delta\, S_x^z S_y^z \Bigr),
+\end{equation}
+where $\bS_x = (S_x^x, S_x^y, S_x^z)$ are spin-$1/2$ operators ($\bS_x^2 = \frac{3}{4}$). On bipartite $\Lambda_L$, a $\pi$-rotation around $S^z$ on the odd sublattice $B = \{x : \sum_{j=1}^d x_j \text{ odd}\}$ maps~\eqref{eq:H_XXZ} unitarily onto $+\sum_{\langle x,y\rangle}(S_x^x S_y^x + S_x^y S_y^y + \Delta S_x^z S_y^z)$. Thus $\Delta = 1$ is unitarily equivalent to the isotropic spin-$1/2$ \textbf{Heisenberg antiferromagnet} $H_{\mathrm{AF}} = \sum_{\langle x,y\rangle} \bS_x \cdot \bS_y$, and $\Delta = 0$ is the spin-$1/2$ \textbf{quantum XY model} $H_{\mathrm{XY}} = -\sum_{\langle x,y\rangle}(S_x^x S_y^x + S_x^y S_y^y)$ (equivalent via $b_x^\dagger = S_x^+$ to hard-core lattice bosons with hopping $t = 1/2$, $J = 2t = 1$).
+
+Denote the finite-volume Gibbs state at inverse temperature $\beta = 1/T > 0$ by $\langle \cdot \rangle_{\beta, L} = \Tr(\cdot\, e^{-\beta H_{\Lambda_L}}) / Z_{\Lambda_L}(\beta)$, the thermodynamic pressure by $\phi(\beta, \Delta) = \lim_{L\to\infty} L^{-d} \log Z_{\Lambda_L}(\beta, \Delta)$ (existence and convexity in $(\beta, \Delta)$ follow from standard subadditivity and H\"older's inequality~\cite{Ruelle1969}), and the positive finite-volume bond energy by
+\[
+e_{b,L}(\beta, \Delta) \;:=\; -\bigl\langle -(S_0^x S_{e_1}^x + S_0^y S_{e_1}^y) + \Delta S_0^z S_{e_1}^z \bigr\rangle_{\beta, L} \;=\; e_{xy,L} + \Delta e_{zz,L},
+\]
+where
+\begin{equation}\label{eq:bond_corrs}
+e_{xy,L}(\beta, \Delta) := \langle S_0^x S_{e_1}^x + S_0^y S_{e_1}^y \rangle_{\beta, L}, \qquad e_{zz,L}(\beta, \Delta) := -\langle S_0^z S_{e_1}^z \rangle_{\beta, L}.
+\end{equation}
+All finite-volume inequalities below hold on every even torus $\Lambda_L$ and pass to thermodynamic limit points $e_b(\beta,\Delta) = \lim_{L_n\to\infty} e_{b,L_n}(\beta,\Delta)$ along convergent subsequences (and similarly for the $T \to 0$ limit $\beta \to \infty$, since every thermodynamic cluster point of $e_{b,L}(\beta,\Delta)$ lies between the exact finite-volume convex secants, which converge uniformly to the thermodynamic pressure secants~\cite{Ruelle1969}). Let $\gamma(k) := \frac{1}{d}\sum_{j=1}^d \cos k_j$ for $k \in \Lambda_L^* \subset [-\pi,\pi]^d$. By $\mathrm{SU}(2)$ symmetry in $H_{\mathrm{AF}}$, $e(\beta) := -\langle \bS_0 \cdot \bS_{e_1}\rangle = 3 e_{zz}(\beta, 1) = \frac{3}{2} e_{xy}(\beta, 1)$. The thermodynamic squared spontaneous magnetization (single-component condensate density $m_a^2 \in [0, 1/4]$, matching~\cite{KLS1988JSP,KLS1988PRL}) in channel $a \in \{x, z\}$ at ordering wavevector $Q$ is
+\begin{equation}\label{eq:order_param}
+m_a^2(\beta) \;:=\; \liminf_{L\to\infty} \frac{1}{L^{2d}} \sum_{x, y \in \Lambda_L} e^{i Q \cdot (x - y)} \langle S_x^a S_y^a \rangle_{\beta, L},
+\end{equation}
+with $Q = (\pi,\dots,\pi)$ for N\'eel order ($m_{\mathrm{N}}^2 := m_z^2$) in $H_{\mathrm{AF}}$ and $Q = 0$ for transverse XY/BEC order ($m_{xy}^2 := m_x^2 = m_y^2$) in~\eqref{eq:H_XXZ}.
+
+\subsection{Statement of Main Results}
+
+\begin{theorem}[Optimal Cutoff-Weight Quantum Infrared Sum Rule and Concavity]\label{thm:cutoff}
+Let $d \ge 2$, $\Delta \ge 0$, and $\beta \in (0, \infty]$. Define the Falk--Bruch function $g_{\mathrm{FB}}(B, C; \beta) := \frac{1}{2}\sqrt{\beta B C}\,\coth\!\bigl(\frac{1}{2}\sqrt{\beta C / B}\bigr)$ (with $T \to 0$ limit $g_{\mathrm{FB}}(B, C; \infty) = \frac{1}{2}\sqrt{B_0 C}$ where $B_0 = \lim_{\beta\to\infty} \beta B$).
+\begin{enumerate}
+    \item[(a)] \emph{Isotropic Heisenberg antiferromagnet ($\Delta = 1$, $H_{\mathrm{AF}} = \sum \bS_x \cdot \bS_y$):} For every $\alpha \ge 0$ and every nonnegative measurable weight $W : [-1, 1] \to [0, \infty)$ satisfying $W(u) \ge \max(0, \alpha - u)$,
+    \begin{equation}\label{eq:sumrule_AF}
+    W(-1)\, m_{\mathrm{N}}^2(\beta) \;\ge\; \frac{\frac{3}{4}\alpha + e(\beta)}{3} - \int_{[-\pi,\pi]^d} W(\gamma(k))\, g_{\mathrm{FB}}^{\mathrm{AF}}(\gamma(k); \beta)\, \frac{dk}{(2\pi)^d},
+    \end{equation}
+    where $\beta B_k^{\mathrm{AF}} = \bigl[2d(1 + \gamma(k))\bigr]^{-1}$ and $C_k^{\mathrm{AF}} = \frac{4d}{3}(1 - \gamma(k))\,e(\beta)$.
+    \item[(b)] \emph{Quantum XY and easy-plane XXZ ($\Delta \ge 0$, Hamiltonian~\eqref{eq:H_XXZ}):} The longitudinal correlation satisfies $e_{zz}(\beta, \Delta) = -\langle S_0^z S_{e_1}^z \rangle \ge 0$ for all $\beta > 0$ and $\Delta \ge 0$. For every $\alpha \ge 0$ and every nonnegative weight $W(u) \ge \max(0, \alpha + u)$ on $[-1, 1]$,
+    \begin{equation}\label{eq:sumrule_XY}
+    W(1)\, m_{xy}^2(\beta) \;\ge\; \frac{\alpha}{4} + \frac{e_{xy}(\beta, \Delta)}{2} - \int_{[-\pi,\pi]^d} W(\gamma(k))\, g_{\mathrm{FB}}^{xx}(\gamma(k); \beta)\, \frac{dk}{(2\pi)^d},
+    \end{equation}
+    where $\beta B_k^{xx} = \bigl[2d(1 - \gamma(k))\bigr]^{-1}$ and $C_k^{xx} = d\bigl[(1 + \Delta \gamma(k)) e_{xy} + 2(\Delta + \gamma(k)) e_{zz}\bigr]$.
+    \item[(c)] \emph{Concavity and exact optimality criteria:} Taking the extremal cutoff weight $W_\alpha(u) = \max(0, \alpha \mp u)$ (so $W_\alpha(\mp 1) = 1 + \alpha$), the unnormalized margin $M(\alpha) := R(\alpha) - \int W_\alpha(\gamma(k)) g_{\mathrm{FB}}(k)\, \frac{dk}{(2\pi)^d}$ is $C^1$ on $[0, \infty)$, strictly concave on $[0, 1]$, and affine on $[1, \infty)$, with
+    \begin{equation}\label{eq:M_prime}
+    M'(\alpha) \;=\; \frac{1}{4} - \int_{\{\mp \gamma(k) > -\alpha\}} g_{\mathrm{FB}}(\gamma(k); \beta)\, \frac{dk}{(2\pi)^d}, \qquad
+    m'(\alpha) \;=\; \frac{(1+\alpha)M'(\alpha) - M(\alpha)}{(1+\alpha)^2},
+    \end{equation}
+    where $m(\alpha) := M(\alpha)/(1+\alpha)$ is the normalized condensate lower bound. Consequently:
+    \begin{itemize}
+        \item At any KLS critical threshold ($M(0) = 0$), $\alpha = 0$ is strictly suboptimal if and only if $\int_{\{\mp\gamma > 0\}} g_{\mathrm{FB}}(k)\,\frac{dk}{(2\pi)^d} < \frac{1}{4}$ (equivalently $M'(0) > 0$). Away from threshold ($M(0) > 0$), $m(\alpha)$ strictly improves KLS near $\alpha = 0$ whenever $M'(0) > M(0)$.
+        \item Whenever $M'(0) > 0 > M'(1)$, $M(\alpha)$ admits a unique global maximizer $\alpha^* \in (0, 1)$ strictly dominating both KLS ($\alpha = 0$) and DLS ($\alpha \to \infty$).
+        \item By Chebyshev's association inequality on $D_0 = \{\mp\gamma > 0\}$, a sufficient condition for $M'(0) > 0$ whenever $M(0) \ge 0$ is $R(0) \le \frac{1}{4} c_d$, where $c_d := \mathbb{E}[|\gamma(k)|] \sim \sqrt{1/(\pi d)}$ ($c_2 \approx 0.4053$, $c_3 \approx 0.3341$, $c_4 \approx 0.2863$, $c_5 \approx 0.2557$).
+    \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact $(2d+1)$-Site Spin-$1/2$ XXZ Star Spectrum and Universal $\lambda$-Convexity Bound]\label{thm:star}
+Let $H_{\mathrm{star}}^{(d)}(\lambda) = \sum_{j=1}^{2d} \bigl(-(S_0^x S_j^x + S_0^y S_j^y) + \lambda S_0^z S_j^z\bigr)$ denote the $(2d+1)$-site spin-$1/2$ XXZ star Hamiltonian on a central site $0$ coupled to $2d$ shell neighbors.
+\begin{enumerate}
+    \item[(a)] \emph{Exact closed-form ground-state energy and level crossing:} For every integer $d \ge 1$ and every $\lambda \ge 0$, the exact ground-state energy per bond $e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda) := -E_0\bigl(H_{\mathrm{star}}^{(d)}(\lambda)\bigr)/(2d)$ is
+    \begin{equation}\label{eq:e_star_exact}
+    e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda) \;=\; \begin{cases}
+    \dfrac{\lambda + \sqrt{\lambda^2 + 4d(d+1)}}{8d}, & 0 \le \lambda \le 1, \\[10pt]
+    \dfrac{\lambda + \sqrt{\lambda^2 (2d - 1)^2 + 8d}}{8d}, & \lambda \ge 1,
+    \end{cases}
+    \end{equation}
+    exhibiting an exact ground-state level crossing between total-$S^z$ sectors $M = \pm\frac{1}{2}$ ($0 \le \lambda \le 1$) and $M = \pm(d - \frac{1}{2})$ ($\lambda \ge 1$) at the isotropic Heisenberg point $\lambda = 1$, where both branches meet at $e_{\mathrm{star}}^{\mathrm{XXZ}}(d, 1) = \frac{d+1}{4d}$.
+    \item[(b)] \emph{Universal closed-form $\lambda$-convexity bound at $T = 0$:} For every $d \ge 2$ and any rigorous variational lower bound $e_{\mathrm{XY}}^{\mathrm{LB}} \ge \frac{1}{4}$ on the quantum XY ground-state bond energy, convexity at the kink $\lambda = 1$ yields the square-root-free universal bound
+    \begin{equation}\label{eq:ezz_universal}
+    0 \;\le\; e_{zz}(T=0, \Delta=0) \;=\; -\langle S_0^z S_{e_1}^z \rangle_{T=0}^{\mathrm{XY}} \;\le\; \frac{d+1}{4d} - e_{\mathrm{XY}}^{\mathrm{LB}} \;\le\; \frac{1}{4d},
+    \end{equation}
+    and whenever $e_{\mathrm{XY}}^{\mathrm{LB}} \le \frac{d+1}{2(2d+1)}$ (satisfied by all $d \in \{2,3,4,5\}$ variational bounds in Table~\ref{tab:groupB}), $\lambda = 1$ is the unique global minimizer over all $\lambda > 0$ of $\bigl(e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda) - e_{\mathrm{XY}}^{\mathrm{LB}}\bigr)/\lambda$. More generally, for any $0 \le \Delta < 1$, $e_{zz}(T=0, \Delta) \le \bigl(\frac{d+1}{4d} - e_b^{\mathrm{LB}}(\Delta)\bigr)/(1 - \Delta)$.
+    \item[(c)] \emph{Finite-temperature $\lambda$-convexity and interval monotonicity:} For all $\beta > 0$ and $\lambda > 0$,
+    \begin{equation}\label{eq:ezz_finT}
+    0 \;\le\; e_{zz}(\beta, 0) \;\le\; \frac{\phi(\beta, \lambda) - \phi(\beta, 0)}{d\beta\lambda}.
+    \end{equation}
+    Since $\beta \mapsto \phi(\beta, \Delta)/\beta$ is monotonically nonincreasing for every $\Delta \ge 0$, on any compact inverse-temperature subinterval $[\beta_a, \beta_b] \subset (0, \infty)$ one has the uniform bound
+    \begin{equation}\label{eq:ezz_subinterval}
+    e_{zz}(\beta', 0) \;\le\; \frac{1}{d\lambda}\!\left(\frac{\phi^{\mathrm{UB}}(\beta_a, \lambda)}{\beta_a} - \frac{\phi^{\mathrm{LB}}(\beta_b, 0)}{\beta_b}\right) \qquad \forall\, \beta' \in [\beta_a, \beta_b].
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Machine-Checked Full Half-Line Finite-$T$ Thresholds]\label{thm:groupA}
+For every benchmark in Table~\ref{tab:groupA}, the AST-audited zero-float exact-$\QQ$ verifier \path{src/verify_zero_float.py} (with complete intermediate bounds tabulated in Appendix Table~\ref{tab:audit}) certifies strictly positive spontaneous long-range order $m_Q^2(\beta') > 0$ for \emph{all} inverse temperatures $\beta' \in [\beta_{\mathrm{cert}}, \infty)$ (all temperatures $0 \le T \le T_{\mathrm{cert}} = \beta_{\mathrm{cert}}^{-1}$), establishing:
+\begin{align*}
+T_c^{\mathrm{AF}}(d=3) &\ge \frac{1}{4} = 0.250000, & T_c^{\mathrm{AF}}(d=4) &\ge \frac{20}{29} \ge 0.689655, & T_c^{\mathrm{AF}}(d=5) &\ge \frac{25}{22} \ge 1.136363, \\
+T_c^{\mathrm{XY}}(d=3) &\ge \frac{100}{171} \ge 0.584795, & T_c^{\mathrm{XY}}(d=4) &\ge \frac{100}{101} \ge 0.990099, & T_c^{\mathrm{XY}}(d=5) &\ge \frac{10}{7} \ge 1.428571.
+\end{align*}
+Every certified threshold strictly exceeds both same-energy and classical-energy DLS ($\alpha \to \infty$) and KLS ($\alpha = 0$) baselines computed reproducibly in \path{src/compute_baselines.py} (Table~\ref{tab:groupA}).
+\end{theorem}
+
+\begin{theorem}[Machine-Checked $T=0$ Condensates and Continuous 2D XXZ LRO Window]\label{thm:groupB}
+At $T = 0$, the zero-float exact-$\QQ$ verifier certifies all 8 ground-state benchmarks in Table~\ref{tab:groupB} (intermediate bounds in Appendix Table~\ref{tab:audit}). In particular:
+\begin{enumerate}
+    \item[(a)] For the 2D spin-$1/2$ quantum XY model ($\Delta = 0$), the transverse condensate satisfies $m_{xy}^2 \ge 0.018310$, yielding a $+20.9\%$ pure cutoff-weight gain over same-energy KLS ($0.015141$) and a $+59.2\%$ total improvement over KLS (1988 \emph{PRL}~\cite{KLS1988PRL}, $0.0115$).
+    \item[(b)] For the 2D spin-$1/2$ easy-plane XXZ model~\eqref{eq:H_XXZ}, transverse LRO holds uniformly across the entire continuous anisotropy interval $0 \le \Delta \le \frac{3}{20} = 0.15$ with $m_{xy}^2(\Delta) \ge 0.000645 > 0$, improving Kubo and Kishi's (1988 \emph{PRL}~\cite{KuboKishi1988}) $\Delta < 0.13$ window by $+15.4\%$ with a fully zero-float continuous-interval certificate (while remaining narrower than Nishimori et al.'s 1989 numerical-cluster bound $\Delta < 0.20$~\cite{NishimoriOzeki1989,NishimoriEtAl1989}).
+    \item[(c)] In $d \in \{3, 4, 5\}$, the certified $T=0$ condensates strictly exceed same-energy KLS ($\alpha = 0$) by $+55.9\%$ (3D Heis AF), $+5.4\%$ (3D XY), $+21.4\%$ (4D Heis AF), $+4.1\%$ (4D XY), $+14.1\%$ (5D Heis AF), and $+3.4\%$ (5D XY), with total gains over classical $e_{zz}\le 1/4$ KLS reaching $+41.9\%$ in 3D XY.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Group A (Finite-$T$ Critical Temperature Lower Bounds, Full Half-Line $[\beta_{\mathrm{cert}}, \infty)$ Certified).} Exact-$\QQ$ certified thresholds $T_{\mathrm{cert}} = \beta_{\mathrm{cert}}^{-1}$ (truncated downward, floor) from \texttt{results/zero\_float\_report.json} compared against reproducible baselines from \texttt{src/compute\_baselines.py} (\texttt{results/baselines.json}): same-energy DLS ($\alpha\to\infty$) and KLS ($\alpha=0$) use identical cluster and Theorem~\ref{thm:star} $e_{zz}$ inputs to isolate the pure cutoff-weight gain; classical-energy XY baselines ($e_{zz}\le 1/4$) are shown in parentheses. ``Sub.'' is the number of certified subintervals covering $[\beta_{\mathrm{cert}}, \infty)$.}
+\label{tab:groupA}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Model & $d$ & Same-E DLS (raw) & Same-E KLS (raw) & $\beta_{\mathrm{cert}}$ & \textbf{$T_{\mathrm{cert}}$ (Ours)} & $\alpha$ & Pure Cutoff Gain & Sub. & $\min m_Q^2$ \\
+\midrule
+$S=\frac{1}{2}$ Heis AF & 3 & fails ($0$) & $0.15663$ & $4$ & $\mathbf{1/4 = 0.250000}$ & $1/4$ & $\mathbf{+59.6\%}$ & 1 & $0.000319$ \\
+$S=\frac{1}{2}$ Heis AF & 4 & $0.29118$ & $0.47241$ & $29/20$ & $\mathbf{20/29 \ge 0.689655}$ & $1/2$ & $\mathbf{+46.0\%}$ & 1 & $0.001017$ \\
+$S=\frac{1}{2}$ Heis AF & 5 & $1.07572$ & $0.82360$ & $22/25$ & $\mathbf{25/22 \ge 1.136363}$ & $1/2$ & $\mathbf{+5.6\%}$ & 1 & $0.000765$ \\
+\midrule
+$S=\frac{1}{2}$ Quantum XY & 3 & $0.43821$ ($0.02803$) & $0.51519$ ($0.48171$) & $171/100$ & $\mathbf{100/171 \ge 0.584795}$ & $1/2$ & $\mathbf{+13.5\%}$ ($20.9\times$ raw) & 6 & $0.000753$ \\
+$S=\frac{1}{2}$ Quantum XY & 4 & $0.94453$ ($0.91290$) & $0.82437$ ($0.80741$) & $101/100$ & $\mathbf{100/101 \ge 0.990099}$ & $3/4$ & $\mathbf{+4.8\%}$ ($+8.5\%$ raw) & 4 & $0.000790$ \\
+$S=\frac{1}{2}$ Quantum XY & 5 & $1.39312$ ($1.37730$) & $1.18701$ ($1.17295$) & $7/10$ & $\mathbf{10/7 \ge 1.428571}$ & $3/4$ & $\mathbf{+2.5\%}$ ($+3.7\%$ raw) & 3 & $0.000461$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Group B (Zero-Temperature $T=0$ Spontaneous Condensates and Continuous 2D XXZ LRO Window).} Exact-$\QQ$ certified bounds from \texttt{results/zero\_float\_report.json} (lower bounds $e_{\mathrm{LB}}, m_Q^2$ truncated downward; upper bounds $e_{\mathrm{UB}}$ rounded upward). Same-energy KLS ($\alpha=0$) baselines from \texttt{results/baselines.json} isolate the pure cutoff-weight gain; classical/published references (KLS 1988 \emph{PRL}~\cite{KLS1988PRL}, Kubo--Kishi 1988 \emph{PRL}~\cite{KuboKishi1988}, Nishimori et al.\ 1989~\cite{NishimoriEtAl1989}) are reported alongside.}
+\label{tab:groupB}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Model ($T=0$) & $d$ & Same-E KLS ($\alpha=0$) & Classical / Published Ref. & $\alpha$ & $e_{\mathrm{LB}}$ & $e_{\mathrm{UB}}$ & \textbf{Ours (Exact-$\QQ$)} & Pure Cutoff Gain \\
+\midrule
+$S=\frac{1}{2}$ Quantum XY ($\Delta=0$) & 2 & $0.015141$ & $0.011500$~\cite{KLS1988PRL} & $3/10$ & $0.264634$ & $0.294955$ & $\mathbf{m_{xy}^2 \ge 0.018310}$ & $\mathbf{+20.9\%}$ ($+59.2\%$ vs.\ \cite{KLS1988PRL}) \\
+$S=\frac{1}{2}$ XXZ ($\Delta \in [0,\frac{3}{20}]$) & 2 & --- & $\Delta < 0.13$~\cite{KuboKishi1988}; $\Delta < 0.20$~\cite{NishimoriEtAl1989} & $3/10$ & \multicolumn{2}{c}{3 continuous subint.} & $\mathbf{\Delta \le 0.15\ (m_{xy}^2 \ge 0.000645)}$ & $+15.4\%$ vs.\ \cite{KuboKishi1988} \\
+\midrule
+$S=\frac{1}{2}$ Heis AF & 3 & $0.009227$ & $0.000871$ ($e_{\mathrm{LB}}=\frac{1}{4}$) & $3/10$ & $0.275069$ & $0.333334$ & $\mathbf{m_{\mathrm{N}}^2 \ge 0.014389}$ & $\mathbf{+55.9\%}$ \\
+$S=\frac{1}{2}$ Quantum XY & 3 & $0.067708$ & $0.050272$ (raw $e_{zz}=\frac{1}{4}$) & $1/5$ & $0.256483$ & $0.288676$ & $\mathbf{m_{xy}^2 \ge 0.071335}$ & $\mathbf{+5.4\%}$ ($+41.9\%$ raw) \\
+$S=\frac{1}{2}$ Heis AF & 4 & $0.026868$ & $0.025380$ ($e_{\mathrm{LB}}=\frac{1}{4}$) & $3/10$ & $0.254464$ & $0.312500$ & $\mathbf{m_{\mathrm{N}}^2 \ge 0.032624}$ & $\mathbf{+21.4\%}$ \\
+$S=\frac{1}{2}$ Quantum XY & 4 & $0.082638$ & $0.071854$ (raw $e_{zz}=\frac{1}{4}$) & $1/5$ & $0.251116$ & $0.279509$ & $\mathbf{m_{xy}^2 \ge 0.085995}$ & $\mathbf{+4.1\%}$ ($+19.7\%$ raw) \\
+$S=\frac{1}{2}$ Heis AF & 5 & $0.037989$ & $0.037076$ ($e_{\mathrm{LB}}=\frac{1}{4}$) & $1/5$ & $0.252740$ & $0.300000$ & $\mathbf{m_{\mathrm{N}}^2 \ge 0.043343}$ & $\mathbf{+14.1\%}$ \\
+$S=\frac{1}{2}$ Quantum XY & 5 & $0.090893$ & $0.082343$ (raw $e_{zz}=\frac{1}{4}$) & $1/5$ & $0.250683$ & $0.273862$ & $\mathbf{m_{xy}^2 \ge 0.093973}$ & $\mathbf{+3.4\%}$ ($+14.1\%$ raw) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:cutoff}: Optimal Cutoff-Weight Quantum Infrared Sum Rule}\label{sec:cutoff}
+
+\subsection{Reflection Positivity, Longitudinal Sign, and Gaussian Domination}
+
+\begin{lemma}[Reflection Positivity and Non-Positivity of $\langle S_0^z S_{e_1}^z\rangle$]\label{lem:rp_sign}
+For every even $L$, $\beta > 0$, and $\Delta \ge 0$, the XXZ Hamiltonian~\eqref{eq:H_XXZ} satisfies:
+\begin{enumerate}
+    \item[(i)] $\langle S_0^z S_{e_1}^z \rangle_{\beta, L} \le 0$, i.e.\ $e_{zz,L}(\beta, \Delta) = -\langle S_0^z S_{e_1}^z \rangle_{\beta, L} \ge 0$.
+    \item[(ii)] For every nonzero $k \in \Lambda_L^* \setminus \{0\}$, the Duhamel two-point function $B_k^{xx} := (S_k^x, S_{-k}^x)_\beta$ (with $S_k^a = L^{-d/2}\sum_x e^{ik\cdot x} S_x^a$ and $(A, B)_\beta = \int_0^1 \langle e^{s\beta H} A e^{-s\beta H} B \rangle\, ds$) satisfies
+    \begin{equation}\label{eq:gauss_dom_xy}
+    B_k^{xx} \;\le\; \frac{1}{2\beta d\bigl(1 - \gamma(k)\bigr)}.
+    \end{equation}
+    In the isotropic AF frame ($\Delta = 1$, $H_{\mathrm{AF}} = \sum \bS_x \cdot \bS_y$), for every $k \neq (\pi,\dots,\pi)$,
+    \begin{equation}\label{eq:gauss_dom_af}
+    B_k^{\mathrm{AF}} := (S_k^z, S_{-k}^z)_\beta \;\le\; \frac{1}{2\beta d\bigl(1 + \gamma(k)\bigr)}.
+    \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $U_x := \prod_{y \in B} e^{i\pi S_y^x}$ be the unitary $\pi$-rotation around $S^x$ on the odd sublattice $B$. For $y \in B$, $U_x S_y^x U_x^{-1} = +S_y^x$, $U_x S_y^y U_x^{-1} = -S_y^y$, and $U_x S_y^z U_x^{-1} = -S_y^z$, while spins on $A$ are fixed. Since every nearest-neighbor bond connects $A$ to $B$,
+\begin{equation}\label{eq:H_tilde}
+\widetilde{H}_{\Lambda_L}(\Delta) \;:=\; U_x H_{\Lambda_L}(\Delta) U_x^{-1} \;=\; \sum_{\langle x,y\rangle \in \mathcal{E}_L} \Bigl( -S_x^x S_y^x + S_x^y S_y^y - \Delta\, S_x^z S_y^z \Bigr).
+\end{equation}
+For any hyperplane $P$ bisecting a layer of bonds of $\Lambda_L$ into halves $\Lambda_+ \cup \Lambda_-$ with spatial reflection $R : \Lambda_+ \to \Lambda_-$, define the anti-linear reflection $\Theta(O) := \overline{R(O)}$ by complex conjugation in the standard $S^z$ basis (where $\overline{S^x} = +S^x$, $\overline{S^y} = -S^y$, $\overline{S^z} = +S^z$). Every bond $(x, R(x))$ crossing $P$ contributes
+\[
+-S_x^x S_{R(x)}^x + S_x^y S_{R(x)}^y - \Delta\, S_x^z S_{R(x)}^z
+\;=\; -S_x^x \Theta(S_x^x) - S_x^y \Theta(S_x^y) - \Delta\, S_x^z \Theta(S_x^z).
+\]
+Because $\Delta \ge 0$, every cross-plane term has a non-positive coefficient multiplying $C_\alpha \otimes \Theta(C_\alpha)$. By Theorem~2.1 of~\cite{DLS1978}, the Gibbs state of $\widetilde{H}_{\Lambda_L}(\Delta)$ is reflection positive across $P$: $\langle O\, \Theta(O) \rangle_{\widetilde{H}} \ge 0$ for all $O$ supported on $\Lambda_+$. Choosing $P$ to bisect $(0, e_1)$ and taking $O = S_0^z$ yields $\langle S_0^z S_{e_1}^z \rangle_{\widetilde{H}} = \langle S_0^z \Theta(S_0^z) \rangle_{\widetilde{H}} \ge 0$. Undoing $U_x$ flips $S_{e_1}^z \mapsto -S_{e_1}^z$ while fixing $S_0^z$, giving $\langle S_0^z S_{e_1}^z \rangle_{H_{\Lambda_L}(\Delta)} = -\langle S_0^z S_{e_1}^z \rangle_{\widetilde{H}} \le 0$.
+
+For~(ii), write $-\sum_{\langle x,y\rangle} S_x^x S_y^x = \frac{1}{2}\sum_{\langle x,y\rangle}(S_x^x - S_y^x)^2 - \frac{d}{4} L^d$ and perturb the bond-difference terms by an arbitrary real field $\{h_x\}_{x\in\Lambda_L}$ via $\frac{1}{2}\sum_{\langle x,y\rangle}(S_x^x - S_y^x + h_x - h_y)^2$ while keeping all other terms in~\eqref{eq:H_tilde} unchanged. Reflection positivity across all bond-bisecting planes yields the Gaussian domination inequality $Z_{\Lambda_L}(h) \le Z_{\Lambda_L}(0)$~\cite{DLS1978,FILS1978}; expanding to second order in $h$ in Fourier space yields~\eqref{eq:gauss_dom_xy}, and applying the staggered sublattice $\pi$-rotation around $S^z$ at $\Delta = 1$ yields~\eqref{eq:gauss_dom_af}.
+\end{proof}
+
+\subsection{Exact Double Commutators and the Falk--Bruch Bound}
+
+\begin{lemma}[Exact Double Commutators]\label{lem:commutators}
+For the periodic spin-$1/2$ XXZ Hamiltonian~\eqref{eq:H_XXZ} with $\Delta \ge 0$ and any $k \in \Lambda_L^*$, $C_k^{xx} := \langle [[S_k^x, H_{\Lambda_L}(\Delta)], S_{-k}^x] \rangle_{\beta, L}$ equals
+\begin{equation}\label{eq:C_xx}
+C_k^{xx} \;=\; d\,\bigl(1 + \Delta\,\gamma(k)\bigr)\, e_{xy,L}(\beta, \Delta) \;+\; 2d\,\bigl(\Delta + \gamma(k)\bigr)\, e_{zz,L}(\beta, \Delta).
+\end{equation}
+In particular, at $\Delta = 0$ (Quantum XY), $C_k^{xx} = d\, e_{xy,L} + 2d\,\gamma(k)\, e_{zz,L}$; at $\Delta = 1$ in the isotropic $H_{\mathrm{AF}}$ frame, $C_k^{\mathrm{AF}} = \frac{4d}{3}(1 - \gamma(k))\,e_L(\beta)$.
+\end{lemma}
+
+\begin{proof}
+For a single bond $h_{01} = -(S_0^x S_1^x + S_0^y S_1^y) + \Delta S_0^z S_1^z$, $[S_0^x, h_{01}] = -i S_0^z S_1^y - i\Delta S_0^y S_1^z$, whence
+\[
+[[S_0^x, h_{01}], S_0^x] = S_0^y S_1^y - \Delta S_0^z S_1^z, \qquad
+[[S_0^x, h_{01}], S_1^x] = -S_0^z S_1^z + \Delta S_0^y S_1^y.
+\]
+By translation, lattice-reflection, and $U(1)$ spin-rotation invariance around $S^z$, $\langle S_0^y S_{e_1}^y \rangle = \frac{1}{2} e_{xy,L}$ and $-\langle S_0^z S_{e_1}^z \rangle = e_{zz,L}$. Summing over all $2d$ directed nearest neighbors with Fourier phases $1$ and $e^{\pm i k_j}$ yields~\eqref{eq:C_xx}.
+\end{proof}
+
+\subsection{Proof of the Cutoff-Weight Sum Rule and Concavity}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cutoff}]
+Let $G_k := \langle S_k^a S_{-k}^a \rangle_{\beta, L} \ge 0$ ($a = z$ in $H_{\mathrm{AF}}$, $a = x$ in~\eqref{eq:H_XXZ}). By Fourier inversion on $\Lambda_L$,
+\[
+\frac{1}{L^d} \sum_{k \in \Lambda_L^*} G_k \;=\; \langle (S_0^a)^2 \rangle \;=\; \frac{1}{4}, \qquad
+\frac{1}{L^d} \sum_{k \in \Lambda_L^*} \gamma(k)\, G_k \;=\; \langle S_0^a S_{e_1}^a \rangle.
+\]
+Taking the linear combination $\alpha \mp \gamma(k)$ gives $\frac{1}{L^d}\sum_{k \in \Lambda_L^*} (\alpha \mp \gamma(k)) G_k = R_L(\alpha; \beta)$, where $R_{\mathrm{AF}}(\alpha; \beta) = \frac{1}{4}\alpha + \frac{1}{3}e(\beta)$ and $R_{\mathrm{XY}}(\alpha; \beta) = \frac{1}{4}\alpha + \frac{1}{2}e_{xy}(\beta, \Delta)$. Since $G_k \ge 0$ and $W(u) \ge \max(0, \alpha \mp u)$ on $[-1, 1]$,
+\begin{equation}\label{eq:weighted_sumrule}
+R_L(\alpha; \beta) \;\le\; \frac{1}{L^d} \sum_{k \in \Lambda_L^*} W(\gamma(k))\, G_k \;=\; W(\mp 1)\,\frac{G_Q}{L^d} + \frac{1}{L^d} \sum_{k \neq Q} W(\gamma(k))\, G_k.
+\end{equation}
+By the Falk--Bruch inequality~\cite{FalkBruch1969,DLS1978}, for every $k \neq Q$, $G_k \le g_{\mathrm{FB}}(B_k, C_k; \beta) = B_k \cdot y \coth y$ with $y = \frac{1}{2}\sqrt{\beta C_k / B_k}$. Writing $g_{\mathrm{FB}}$ explicitly shows $\partial_C g_{\mathrm{FB}} > 0$ (since $y \mapsto y\coth y$ is strictly increasing on $(0,\infty)$) and $\partial_B g_{\mathrm{FB}} = \frac{1}{2}y\coth y + \frac{1}{2}y^2\operatorname{csch}^2 y > 0$. Substituting~\eqref{eq:gauss_dom_xy}--\eqref{eq:gauss_dom_af} and~\eqref{eq:C_xx} into~\eqref{eq:weighted_sumrule} and taking $L \to \infty$ (with the Riemann sums converging to the integrable Brillouin-zone integral since the singularity at $k = Q$ is $O(|k-Q|^{-2})$ for $T > 0, d \ge 3$ and $O(|k-Q|^{-1})$ for $T=0, d \ge 2$) proves~\eqref{eq:sumrule_AF} and~\eqref{eq:sumrule_XY}.
+
+For part~(c), take $W_\alpha(u) = \max(0, \alpha \mp u)$. Since $\{\gamma(k) = \pm\alpha\}$ has Lebesgue measure zero in $[-\pi,\pi]^d$, differentiating $M(\alpha) = R(\alpha) - \int_{\{\mp\gamma > -\alpha\}} (\alpha \mp \gamma(k)) g_{\mathrm{FB}}(\gamma(k)) \frac{dk}{(2\pi)^d}$ yields~\eqref{eq:M_prime}. Because the integration domain strictly expands with $\alpha \in [0, 1]$ and $g_{\mathrm{FB}} > 0$, $M'(\alpha)$ is strictly decreasing on $[0, 1]$ and constant on $[1, \infty)$ (where $\{\mp\gamma > -\alpha\} = [-\pi,\pi]^d$). Thus $M$ is strictly concave on $[0, 1]$ and affine on $[1, \infty)$, so if $M'(0) > 0 > M'(1)$ there is a unique maximizer $\alpha^* \in (0, 1)$ of $M$. The quotient rule immediately gives $m'(\alpha) = ((1+\alpha)M'(\alpha) - M(\alpha))/(1+\alpha)^2$, so $m'(0) > 0 \iff M'(0) > M(0)$ (reducing to $M'(0) > 0$ at any KLS threshold $M(0) = 0$).
+
+Finally, on the half-zone $D_0 := \{\mp\gamma(k) > 0\}$ (normalized volume $\frac{1}{2}$), both $|\gamma(k)|$ and $g_{\mathrm{FB}}(\gamma(k);\beta)$ are strictly increasing functions of $|\gamma(k)|$ (for Heisenberg AF, $\beta B_k \propto (1+\gamma)^{-1}$ and $C_k \propto 1-\gamma$ both increase as $-\gamma \uparrow 1$; for XY and easy-plane XXZ with $\Delta \ge 0$, $\beta B_k \propto (1-\gamma)^{-1}$ and $C_k = d[(1+\Delta\gamma)e_{xy} + 2(\Delta+\gamma)e_{zz}]$ both increase as $\gamma \uparrow 1$). Applying Chebyshev's association inequality on $(D_0, 2\,\frac{dk}{(2\pi)^d})$ gives
+\[
+\int_{D_0} |\gamma(k)|\, g_{\mathrm{FB}}(k)\, \frac{dk}{(2\pi)^d} \;>\; \left(2\int_{D_0} |\gamma(k)|\, \frac{dk}{(2\pi)^d}\right) \int_{D_0} g_{\mathrm{FB}}(k)\, \frac{dk}{(2\pi)^d} \;=\; c_d \int_{D_0} g_{\mathrm{FB}}(k)\, \frac{dk}{(2\pi)^d},
+\]
+where $c_d := \mathbb{E}[|\gamma(k)|]$. Since $\mathrm{Var}(\gamma) = \frac{1}{2d}$, the central limit theorem gives $c_d = \sqrt{\frac{2}{\pi}}\,\sigma + O(d^{-3/2}) = \sqrt{\frac{1}{\pi d}} + O(d^{-3/2})$, with exact numerical values $c_2 = \frac{4}{\pi^2} \approx 0.405284$, $c_3 \approx 0.334141$, $c_4 \approx 0.286300$, and $c_5 \approx 0.255653$ (computed in \path{src/compute_baselines.py}). Whenever $M(0) \ge 0$ (so $\int_{D_0} |\gamma| g_{\mathrm{FB}} \le R(0)$) and $R(0) \le \frac{1}{4} c_d$, Chebyshev's inequality yields $M'(0) > \frac{1}{4} - \frac{R(0)}{c_d} \ge 0$. Even when $R(0) > \frac{1}{4} c_d$, direct evaluation of $M'(0) = \frac{1}{4} - \int_{D_0} g_{\mathrm{FB}}$ confirms $M'(0) > 0$ and $m(\alpha^*) > \max(m(0), m(\infty))$ across all 14 benchmarks in Tables~\ref{tab:groupA}--\ref{tab:groupB} (Figure~\ref{fig:cutoff}).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_cutoff_mechanism.pdf}
+\caption{\textbf{Cutoff-weight mechanism and exact-$\QQ$ polynomial envelope.} (a) Singular-subtracted finite-$T$ Falk--Bruch remainder $f_{\mathrm{AF}}(u; \beta=4, \alpha=\frac{1}{4})$ (solid blue) and certified degree-24 rational upper envelope $Q_{24}(u) \ge f_{\mathrm{AF}}(u)$ (dashed red) on $[-1, 1]$. (b) Condensate lower bound $m_Q^2(\alpha)$ versus cutoff parameter $\alpha$ at $T=1/4$ (3D Heis AF) and $T=100/171$ (3D Quantum XY): both classical endpoints $\alpha = 0$ (KLS) and $\alpha \to \infty$ (DLS) fail ($m_Q^2 < 0$), while interior $\alpha^* > 0$ certifies strictly positive LRO.}
+\label{fig:cutoff}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:star}: Exact \texorpdfstring{$(2d+1)$}{(2d+1)}-Site XXZ Star Spectrum and \texorpdfstring{$\lambda$}{lambda}-Convexity}\label{sec:star}
+
+\subsection{Exact Diagonalization of the \texorpdfstring{$(2d+1)$}{(2d+1)}-Site Spin-\texorpdfstring{$1/2$}{1/2} XXZ Star}
+
+\begin{proof}[Proof of Theorem~\ref{thm:star}(a)]
+Let $\mathbf{J} := \sum_{j=1}^{2d} \bS_j$ be the total spin of the $2d$ shell sites. Then
+\[
+H_{\mathrm{star}}^{(d)}(\lambda) \;=\; -(S_0^x J^x + S_0^y J^y) + \lambda S_0^z J^z \;=\; -\frac{1}{2}(S_0^+ J^- + S_0^- J^+) + \lambda S_0^z J^z,
+\]
+which commutes with $\mathbf{J}^2$ ($J \in \{0, 1, \dots, d\}$) and $M_{\mathrm{tot}} = S_0^z + J^z$. Fixing $(J, M_{\mathrm{tot}})$:
+\begin{itemize}
+    \item If $|M_{\mathrm{tot}}| = J + \frac{1}{2}$, the $1\times 1$ polarized state has eigenvalue $+\frac{1}{2}\lambda J \ge 0$, never minimal for $\lambda \ge 0$.
+    \item If $|M_{\mathrm{tot}}| \le J - \frac{1}{2}$, write $M_{\mathrm{tot}} = m + \frac{1}{2}$ with $m \in \{-J, \dots, J-1\}$. In $\{|\uparrow_0; J, m\rangle, |\downarrow_0; J, m+1\rangle\}$,
+    \[
+    H_{J, m}(\lambda) \;=\; \begin{pmatrix}
+    \frac{1}{2}\lambda m & -\frac{1}{2}\sqrt{J(J+1) - m(m+1)} \\[4pt]
+    -\frac{1}{2}\sqrt{J(J+1) - m(m+1)} & -\frac{1}{2}\lambda (m + 1)
+    \end{pmatrix},
+    \]
+    with lower eigenvalue $E_{J, m}(\lambda) = -\frac{\lambda}{4} - \frac{1}{4}\sqrt{\lambda^2 (2m+1)^2 + 4(J(J+1) - m(m+1))}$. Setting $x := 2m + 1 \in \{-(2J-1), \dots, 2J-1\}$ and substituting $4m(m+1) = x^2 - 1$ gives the exact algebraic identity (Lean Theorem~1):
+    \begin{equation}\label{eq:radicand_exact}
+    \lambda^2 x^2 + 4\bigl(J(J+1) - m(m+1)\bigr) \;=\; (2J + 1)^2 + (\lambda^2 - 1)\, x^2.
+    \end{equation}
+\end{itemize}
+For every $\lambda \ge 0$,~\eqref{eq:radicand_exact} increases strictly in $J$, so the minimum occurs at $J = d$. The sign of $\lambda^2 - 1$ selects the optimal sector $x$ (Lean Theorems~2--4): for $0 \le \lambda \le 1$, $|x| = 1$ gives radicand $\lambda^2 + 4d(d+1)$; for $\lambda \ge 1$, $|x| = 2d - 1$ gives $\lambda^2(2d-1)^2 + 8d$. At $\lambda = 1$, both branches meet at $e_{\mathrm{star}}^{\mathrm{XXZ}}(d, 1) = \frac{d+1}{4d}$ (Anderson's star bound~\cite{Anderson1951}). Since $H_{\Lambda_L}(\lambda) = \sum_{x \in A} H_{\mathrm{star}, x}^{(d)}(\lambda)$ covers every bond once, $e_b(T=0, \lambda) \le e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda)$ for all $d \ge 1, \lambda \ge 0$.
+\end{proof}
+
+\subsection{Proof of the Universal \texorpdfstring{$\lambda$}{lambda}-Convexity Bounds}
+
+\begin{proof}[Proof of Theorem~\ref{thm:star}(b)--(c)]
+On every finite torus $\Lambda_L$, the ground-state energy
+\[
+E_{0,L}(\lambda) \;=\; \min_{\|\psi\|=1}\Bigl\langle\psi\,\Big|\, H_{\Lambda_L}(0) + \lambda \sum_{\langle x,y\rangle} S_x^z S_y^z \,\Big|\,\psi\Bigr\rangle
+\]
+is concave in $\lambda$, so $e_{b,L}(T=0, \lambda) = -E_{0,L}(\lambda)/(d L^d)$ is convex in $\lambda$ with subgradient $e_{zz,L}(T=0, \lambda) = -\langle S_0^z S_{e_1}^z\rangle_\lambda \ge 0$ (Lemma~\ref{lem:rp_sign}(i)). For every $0 \le \Delta < \lambda$, finite-volume convexity gives
+\[
+e_{zz,L}(T=0, \Delta) \;\le\; \frac{e_{b,L}(T=0, \lambda) - e_{b,L}(T=0, \Delta)}{\lambda - \Delta} \;\le\; \frac{e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda) - e_{b,L}^{\mathrm{LB}}(\Delta)}{\lambda - \Delta},
+\]
+which passes verbatim to every $T=0$ thermodynamic limit point. At $\Delta = 0$ with $e_0 := e_{\mathrm{XY}}^{\mathrm{LB}} \ge \frac{1}{4}$, evaluating at $\lambda = 1$ proves~\eqref{eq:ezz_universal} unconditionally. Whenever $e_0 \le \frac{d+1}{2(2d+1)}$, $q(\lambda) := (e_{\mathrm{star}}^{\mathrm{XXZ}}(d,\lambda) - e_0)/\lambda$ satisfies $q'(\lambda) = \frac{1}{8d\lambda^2}\bigl(8d e_0 - \frac{4d(d+1)}{\sqrt{\lambda^2 + 4d(d+1)}}\bigr) < 0$ on $(0, 1)$, while on $[1, \infty)$ convexity of $e_{\mathrm{star}}^{\mathrm{XXZ}}$ and the right derivative $\partial_\lambda^+ e_{\mathrm{star}}^{\mathrm{XXZ}}(d, 1) = \frac{2d^2 - d + 1}{4d(2d+1)} > \frac{1}{4d} \ge q(1)$ (Lean Theorem~5) imply $q(\lambda) > q(1)$ for all $\lambda > 1$ (Figure~\ref{fig:star}).
+
+At finite $\beta > 0$, convexity of $\lambda \mapsto \phi_L(\beta, \lambda)$ with $\partial_\lambda \phi_L(\beta, \lambda) = d\beta e_{zz,L}(\beta, \lambda)$ gives~\eqref{eq:ezz_finT}. Since $\phi_L(\beta, \Delta) = s_L(\beta, \Delta) + \beta \partial_\beta \phi_L(\beta, \Delta)$ where $s_L(\beta, \Delta) \ge 0$ is the von Neumann entropy per site, $\partial_\beta(\phi_L(\beta,\Delta)/\beta) = -s_L(\beta,\Delta)/\beta^2 \le 0$. Passing to $L \to \infty$, $\beta \mapsto \phi(\beta, \Delta)/\beta$ is monotonically nonincreasing, yielding~\eqref{eq:ezz_subinterval} for all $\beta' \in [\beta_a, \beta_b]$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_xxz_star_lambda_convexity.pdf}
+\caption{\textbf{Exact $(2d+1)$-site spin-$1/2$ XXZ star spectrum and $\lambda$-convexity.} (a) Exact bond energy $e_{\mathrm{star}}^{\mathrm{XXZ}}(d,\lambda)$ for $d = 2,3,4,5$, showing the exact level crossing at $\lambda = 1$ and the 2D $\lambda$-convexity secant. (b) Auxiliary secant bound $\bigl(e_{\mathrm{star}}^{\mathrm{XXZ}}(d,\lambda) - e_{\mathrm{XY}}^{\mathrm{LB}}\bigr)/\lambda$ versus $\lambda > 0$, showing the unique global minimum at $\lambda = 1$.}
+\label{fig:star}
+\end{figure}
+
+\section{Cluster Free-Energy Sandwiches and Exact-\texorpdfstring{$\QQ$}{Q} Certification Architecture}\label{sec:cert}
+
+Every spectral, thermodynamic, and Brillouin-zone integral bound is exported as an explicit rational certificate in \path{certificates/quantum_cutoff_certs.json} ($599.2\text{ KB}$) and independently verified by \path{src/verify_zero_float.py}, which enforces a self-AST zero-float audit (\texttt{float\_literals = 0}, \texttt{float\_refs = 0}, stdlib-only imports) and exports directed decimal bounds (floor for lower bounds, ceiling for upper bounds) to \path{results/zero_float_report.json}.
+
+\subsection{Thermal Free-Energy Sandwiches and Exact Cluster Certificates}
+
+By convexity of $\beta \mapsto \phi(\beta, \Delta)$, for any $0 \le \beta_0 < \beta$ and any rigorous bounds $\phi^{\mathrm{LB}}(\beta), \phi^{\mathrm{UB}}(\beta_0)$,
+\begin{equation}\label{eq:e_lb_conv}
+e_b(\beta, \Delta) \;=\; \frac{1}{d}\,\partial_\beta \phi(\beta, \Delta) \;\ge\; \frac{\phi^{\mathrm{LB}}(\beta, \Delta) - \phi^{\mathrm{UB}}(\beta_0, \Delta)}{d(\beta - \beta_0)},
+\end{equation}
+and $e_b(\beta', \Delta) \ge e_b(\beta, \Delta)$ for all $\beta' \ge \beta$. We certify $\phi^{\mathrm{UB}}$ and $\phi^{\mathrm{LB}}$ as follows:
+\begin{enumerate}
+    \item \textbf{Closed-form star and $2d$-matching dimer upper bounds (all $d \ge 2$):} From $H_{\Lambda_L}(\lambda) \ge -d L^d e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda)$ we get $\phi(\beta, \lambda) \le \log 2 + d\beta e_{\mathrm{star}}^{\mathrm{XXZ}}(d, \lambda)$. Alternatively, decomposing $H_{\Lambda_L}(\lambda) = \sum_{j=1}^{2d} H_j$ into $2d$ disjoint dimer matchings and applying the Lie--Trotter formula together with the Schatten--H\"older trace inequality~\cite{Ruelle1969,Simon2005} gives $\Tr(e^{-\beta\sum_{j=1}^{2d} H_j}) \le \prod_{j=1}^{2d}(\Tr e^{-2d\beta H_j})^{1/(2d)}$, hence $\phi(\beta, \lambda) \le \frac{1}{2}\log\Tr_2(e^{-2d\beta h_{\mathrm{bond}}(\lambda)})$, whose four eigenvalues $\{\frac{\lambda}{4}, \frac{\lambda}{4}, -\frac{\lambda}{4} \pm \frac{1}{2}\}$ are exact rationals.
+    \item \textbf{3D two-tiling $2\times 2\times 2$ cube upper bound via Ostrowski--Weyl integer congruence:} On $\Lambda_L$ ($4 \mid L$), partitioning $\mathcal{E}_L$ into two disjoint tilings of $2\times 2\times 2$ cubes ($8$ sites, $12$ bonds each) gives $H_{\Lambda_L} = H_{\mathrm{even}} + H_{\mathrm{odd}}$. Applying the Golden--Thompson inequality~\cite{Golden1965,Thompson1965} $\Tr(e^{-\beta(H_{\mathrm{even}}+H_{\mathrm{odd}})}) \le \Tr(e^{-\beta H_{\mathrm{even}}} e^{-\beta H_{\mathrm{odd}}})$ followed by Hilbert--Schmidt Cauchy--Schwarz gives
+    \begin{equation}\label{eq:cube_ub}
+    \phi(\beta, \lambda) \;\le\; \frac{1}{8}\log \Tr_{\mathrm{cube}}\!\bigl(e^{-2\beta H_{\mathrm{cube}}(\lambda)}\bigr).
+    \end{equation}
+    The cube Hamiltonian $H_{\mathrm{cube}}(\lambda)$ splits into 9 $S^z$-blocks (five unique by spin-flip symmetry, of dimensions $1, 8, 28, 56, 70$, verified explicitly in \path{verify_zero_float.py}). For each block $H_b$, we store an integer-scaled approximate orthogonal eigenbasis $Q_b \in \ZZ^{m\times m}/S$ ($S = 10^5$) and diagonal $D_b$. In pure integer arithmetic, the verifier checks the Gershgorin shift $c \ge 0$ with $H_b + c I \succeq 0$, computes $\eta = \|Q_b^T Q_b - I\|_1 < 1$ and $\tau = \|Q_b^T H_b Q_b - D_b\|_1$, and certifies every eigenvalue via Ostrowski--Weyl congruence:
+    \begin{equation}\label{eq:ostrowski_weyl}
+    \lambda_i(H_b) \;\ge\; \frac{d_{b,i} - \tau - 2c\eta}{1 + \eta} \qquad (i = 1, \dots, m).
+    \end{equation}
+    Indeed, $H_b + cI \succeq 0$ and $\|Q_b x\|_2^2 \le (1+\eta)\|x\|_2^2$ give $\lambda_i(Q_b^T(H_b+cI)Q_b) \le (1+\eta)\lambda_i(H_b+cI)$ by Courant--Fischer, while Weyl's theorem on $Q_b^T(H_b+cI)Q_b = (D_b+cI) + (Q_b^T H_b Q_b - D_b) + c(Q_b^T Q_b - I)$ gives $\lambda_i(Q_b^T(H_b+cI)Q_b) \ge d_{b,i} + c - \tau - c\eta$, proving~\eqref{eq:ostrowski_weyl}.
+    \item \textbf{3D $2\times 2\times 2$ cube Bogoliubov--Peierls lower bound via cube symmetrization and pure-integer L\"owdin orthogonalization:} On a single disjoint tiling of $\Lambda_L$ by $2\times 2\times 2$ cubes ($8$ sites, $12$ internal bonds, and $12$ external inter-cube bonds per cube), let $\rho = \sum_{i=1}^r p_i |u_i\rangle\langle u_i|$ be any cube density matrix with site-averaged ordering magnetization $m := \frac{1}{8}\Tr(\rho M_{\mathrm{cube}})$ ($M_{\mathrm{cube}} = \sum_{u=0}^7 \epsilon_u S_u^z$ with $\epsilon_u = (-1)^{u_x+u_y+u_z}$ for Heisenberg AF, and $M_{\mathrm{cube}} = \sum_{u=0}^7 S_u^z$ in the rotated $x\leftrightarrow z$ basis for XY). Define the $(\ZZ/2\ZZ)^3$-symmetrized density matrix
+    \[
+    \bar{\rho} \;:=\; \frac{1}{8} \sum_{g \in (\ZZ/2\ZZ)^3} U_g\, \rho\, U_g^\dagger,
+    \]
+    where $U_g$ acts by cube reflections along the three coordinate axes (composed with global spin flip $\prod_u (2S_u^x)$ on odd-parity reflections for Heisenberg AF, and pure spatial reflections for rotated XY). Then: (i) $S(\bar{\rho}) \ge S(\rho) = -\sum_{i=1}^r p_i \log p_i$ by concavity of von Neumann entropy; (ii) $\Tr(\bar{\rho} H_{\mathrm{cube}}) = \Tr(\rho H_{\mathrm{cube}})$ by cube invariance; (iii) transverse magnetizations vanish ($\Tr(\bar{\rho} S_u^{x,y}) = 0$ for Heisenberg AF since each $\rho$-block has fixed $S^z$, and $\Tr(\bar{\rho} S_u^{x,y}) = 0$ for rotated XY since each $\rho$-block has fixed $S^z$-parity while $S_u^{x,y}$ flips parity); and (iv) transitivity of $(\ZZ/2\ZZ)^3$ on the 8 vertices forces uniform vertex magnetization $\epsilon_u\Tr(\bar{\rho} S_u^z) \equiv m$ (AF) or $\Tr(\bar{\rho} S_u^z) \equiv m$ (rotated XY). Evaluating the Gibbs variational principle on the product state $\bigotimes_c \bar{\rho}_c$ (with $12$ external bonds per $8$-site cube contributing $-\frac{12}{8}m^2 = -\frac{3}{2}m^2$ per site to $\langle H\rangle/L^3$) yields
+    \begin{equation}\label{eq:cube_bp}
+    \phi(\beta) \;\ge\; \frac{1}{8}\!\left(-\sum_{i=1}^r p_i \log p_i - \beta \Tr(\rho H_{\mathrm{cube}})\right) + \frac{3}{2}\beta m^2,
+    \end{equation}
+    and at $T = 0$ ($r = 1$, $S(\rho) = 0$), $e_b(T=0) \ge \frac{1}{24}(-\Tr(\rho H_{\mathrm{cube}}) + 12 m^2)$ (note that $\frac{3}{2}\beta m^2$ stands \emph{outside} the $\frac{1}{8}$ prefactor!). To avoid rational Gram--Schmidt bit-growth, we store $r = 48$ ($r = 1$ at $T=0$) integer-scaled columns $Q = V_{\mathrm{int}}/S$ ($S = 10^5$) inside distinct orthogonal symmetry blocks, verify $\eta = \|Q^T Q - I_r\|_1 < \frac{1}{4}$ in pure integer arithmetic, and invoke L\"owdin symmetric orthogonalization $U = Q(Q^T Q)^{-1/2}$: the columns $u_i$ are \emph{exactly orthonormal} with $\|u_i - q_i\|_2 \le \epsilon_u := \sqrt{1+\eta}((1-\eta)^{-1/2} - 1)$, yielding exact-$\QQ$ enclosures $|\langle u_i|A|u_i\rangle - \langle q_i|A|q_i\rangle| \le \epsilon_u(1+\sqrt{1+\eta})\|A\|_1$ for $A \in \{H_{\mathrm{cube}}, M_{\mathrm{cube}}\}$.
+    \item \textbf{4D and 5D closed-form 2-site dimer Bogoliubov--Peierls lower bound:} Tiling $\ZZ^d$ with disjoint 2-site dimers ($1$ internal and $2d-1$ external bonds) and applying a field $h$ gives exact closed-form eigenvalues $\{\frac{1}{4}, \frac{1}{4}, -\frac{1}{4} \pm \sqrt{h^2 + \frac{1}{4}}\}$ (Heisenberg AF) and $\{0, \frac{1}{2}, -\frac{1}{4} \pm \sqrt{h^2 + \frac{1}{16}}\}$ (Quantum XY), with exact dimer reflection symmetry enforcing equal vertex magnetizations.
+    \item \textbf{2D weighted $3\times 3$ cluster PSD upper bound and $3\times 3$ variational lower bound:} Covering $\ZZ^2$ by all translates of a $3\times 3$ block ($9$ sites) with weight $w_{\mathrm{in}} = 1$ on the $4$ inner bonds touching the center and $w_{\mathrm{out}} = \frac{1}{2}$ on the $8$ perimeter bonds covers horizontal and vertical bonds symmetrically with total weight $8$, proving $e_b(2\mathrm{D}, \Delta) \le -E_0(H_{3\times 3}^{(1/2)}(\Delta))/8$. Across all 5 unique $S^z$-blocks (dimensions $1, 9, 36, 84, 126$), an integer-scaled inverse Cholesky factor $U_b \in \ZZ^{m\times m}/10^4$ certifies $U_b(H_b - \lambda_{\mathrm{cert}} I)U_b^T$ strictly diagonally dominant in pure integer arithmetic (hence $H_b \succ \lambda_{\mathrm{cert}} I$ by Gershgorin), sharpening $e_{\mathrm{XY}}^{\mathrm{UB}}(2\mathrm{D})$ from the 5-site star $0.306186$ to $0.294955$. For $e_b^{\mathrm{LB}}(2\mathrm{D}, \Delta)$, a single integer trial vector $|\psi\rangle \in \ZZ^{256}$ on a disjoint $3\times 3$ tiling ($12$ internal, $6$ external bonds) explicitly computes per-site magnetizations $m_u = \langle\psi|S_u^z|\psi\rangle/\|\psi\|^2$ and exact rational Rayleigh quotients $e_b^{\mathrm{LB}}(0) = 0.264634$ up to $e_b^{\mathrm{LB}}(0.15) = 0.268973$.
+\end{enumerate}
+
+\subsection{Single-Polynomial Exact-\texorpdfstring{$\QQ$}{Q} Quadrature, Bessel Envelopes, and Continuous 2D XXZ}
+
+Isolating the leading infrared singularity at $u = \mp 1$ reduces every $d$-dimensional Brillouin-zone integral to a single degree-24 rational polynomial $Q(u) = \sum_{n=0}^{24} q_n u^n \in \QQ[u]$ certified on $[-1, 1]$:
+\begin{itemize}
+    \item \textbf{Finite $T$ ($d \in \{3,4,5\}$):} On $[-1, \alpha]$, the $(1+u)$ pole in Heisenberg AF cancels identically (Lean Theorem~6):
+    \begin{equation}\label{eq:pole_cancel_finT}
+    (\alpha - u) g_{\mathrm{FB}}^{\mathrm{AF}}(u) - \frac{1+\alpha}{2\beta d(1+u)} \;=\; -\frac{1}{2\beta d} + \frac{1}{9}\beta d (\alpha - u)(1 - u) e_{\mathrm{UB}}\,\psi(y(u)),
+    \end{equation}
+    where $y(u)^2 = \frac{2}{3}\beta^2 d^2(1 - u^2)e_{\mathrm{UB}}$ and $\psi(y) := \frac{3(y\coth y - 1)}{y^2} = \sum_{n=1}^\infty \frac{6}{y^2 + n^2\pi^2} \in (0, 1]$ is strictly decreasing on $[0, \infty)$ with $\psi(0) = 1$ (and symmetrically for Quantum XY using $C(u) = d e_{\mathrm{UB}} + 2d \max(0, u) e_{zz}^{\mathrm{UB}}$, which upper-bounds $C_k^{xx} = d e_{xy} + 2d u e_{zz}$ via $e_{zz} \ge 0$ on $u < 0$ and $e_{zz} \le e_{zz}^{\mathrm{UB}}$ on $u \ge 0$). Integrating $Q(u) \ge f(u)$ yields
+    \begin{equation}\label{eq:poly_int_finT}
+    \int_{[-\pi,\pi]^d} W_\alpha(\gamma(k))\, g_{\mathrm{FB}}(\gamma(k);\beta)\, \frac{dk}{(2\pi)^d} \;\le\; \frac{1+\alpha}{2\beta d}\, I_d + \sum_{n=0}^{24} q_n\,\mu_{d, n},
+    \end{equation}
+    where $\mu_{d,n} \in \QQ$ are exact rational random-walk moments and $I_d$ is the $d$-dimensional Watson integral~\cite{Watson1939,Joyce1972}.
+    \item \textbf{Zero temperature $T = 0$ ($d \in \{2,3,4,5\}$):} Subtracting $c_0/\sqrt{1 \pm u}$ removes the inverse-square-root singularity identically (Lean Theorem~7), certifying
+    \begin{equation}\label{eq:poly_int_T0}
+    \int_{[-\pi,\pi]^d} W_\alpha(\gamma(k))\, g_{\mathrm{FB}}(\gamma(k); \infty)\, \frac{dk}{(2\pi)^d} \;\le\; c_0\, J_d + \sum_{n=0}^{24} q_n\,\mu_{d, n},
+    \end{equation}
+    where $J_d := \int_{[-\pi,\pi]^d} (1 - \gamma(k))^{-1/2} \frac{dk}{(2\pi)^d} = \sqrt{\frac{d}{\pi}} \int_0^\infty t^{-1/2}(e^{-t} I_0(t))^d\, dt$.
+\end{itemize}
+
+\begin{lemma}[Self-Contained Exact-\texorpdfstring{$\QQ$}{Q} Certification of $I_d$ and $J_d$]\label{lem:Id_Jd}
+For every $d \ge 2$ and $t > 0$:
+\begin{enumerate}
+    \item[(i)] Both $g_d(t) = (e^{-t}I_0(t))^d$ and $h_d(t) = t^{-1/2}(e^{-t}I_0(t))^d$ are completely monotone on $(0, \infty)$, hence strictly convex ($g_d'' > 0, h_d'' > 0$).
+    \item[(ii)] For all $t \ge 16$,
+    \begin{equation}\label{eq:hankel_env}
+    e^{-t} I_0(t) \;\le\; \frac{1}{\sqrt{2\pi t}}\!\left(1 + \frac{1}{8t} + \frac{9}{128 t^2} + \frac{1}{t^3}\right),
+    \end{equation}
+    and for all $t \ge 100$, $(e^{-t} I_0(t))^2 \le \frac{1}{2\pi t}(1 + \frac{1}{4t} + \frac{1}{4t^2})$.
+    \item[(iii)] Consequently, composite trapezoid sums on $[\epsilon, T]$ plus closed-form tail integrals of~\eqref{eq:hankel_env} on $[T, \infty)$ (and Joyce's exact elliptic identity $I_3 = 3(18 + 12\sqrt{2} - 10\sqrt{3} - 7\sqrt{6})/\mathrm{AGM}(1, \sqrt{1-k_3^2})^2$ with $k_3 = (2-\sqrt{3})(\sqrt{3}-\sqrt{2})$~\cite{Joyce1972}) certify the directed upward bounds
+    \begin{align*}
+    I_3 &\le 1.5163860592, & I_4 &\le 1.2396410751, & I_5 &\le 1.1565229845, \\
+    J_2 &\le 1.2862211420, & J_3 &\le 1.1158833488, & J_4 &\le 1.0705131993, & J_5 &\le 1.0508009187.
+    \end{align*}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), $e^{-t} I_0(t) = \frac{1}{\pi}\int_0^\pi e^{-t(1-\cos\theta)}\,d\theta$ and $t^{-1/2} = \pi^{-1/2}\int_0^\infty s^{-1/2} e^{-ts}\,ds$ are Laplace transforms of positive measures on $[0, \infty)$, hence completely monotone; products of completely monotone functions remain completely monotone and therefore strictly convex.
+
+For~(ii), substituting $u = t(1 - \cos\theta) = 2t\sin^2(\theta/2)$ into $e^{-t}I_0(t) = \frac{1}{\pi}\int_0^\pi e^{-t(1-\cos\theta)}\,d\theta$ gives the exact Poisson integral
+\[
+e^{-t} I_0(t) \;=\; \frac{1}{\sqrt{2\pi t}} \cdot \frac{1}{\sqrt{\pi}} \int_0^{2t} e^{-u} u^{-1/2} \!\left(1 - \frac{u}{2t}\right)^{-1/2} du.
+\]
+Split the integral at $u = t$ (so $v := u/(2t) \in [0, \frac{1}{2}]$ on $[0, t]$):
+\begin{itemize}
+    \item On $[0, t]$ ($0 \le v \le \frac{1}{2}$), Lean Theorem~10 (\texttt{hankel\_sqrt\_inv\_envelope}) formally proves the exact polynomial upper bound $(1 - v)^{-1/2} \le 1 + \frac{1}{2}v + \frac{3}{8}v^2 + \frac{5}{8}v^3$. Extending the upper limit to $\infty$ and using $\pi^{-1/2}\int_0^\infty e^{-u} u^{k-1/2}\,du = \frac{(2k-1)!!}{2^k}$ yields
+    \[
+    \frac{1}{\sqrt{\pi}}\int_0^t e^{-u} u^{-1/2} \!\left(1 - \frac{u}{2t}\right)^{-1/2} du \;\le\; 1 + \frac{1}{8t} + \frac{9}{128 t^2} + \frac{75}{512 t^3}.
+    \]
+    \item On $[t, 2t]$, $e^{-u} u^{-1/2} \le e^{-t} t^{-1/2}$, while $\int_t^{2t} (1 - u/(2t))^{-1/2}\,du = 2\sqrt{2}\,t$, giving a tail bounded by $\sqrt{\frac{8}{\pi}}\, t^{1/2} e^{-t}$. For all $t \ge 16$, $t^{7/2} e^{-t}$ is decreasing and at $t = 16$ equals $2^{14} e^{-16} < 0.002$, so $\frac{75}{512} + \sqrt{\frac{8}{\pi}}\, t^{7/2} e^{-t} < 0.15 < 1$, proving~\eqref{eq:hankel_env}.
+\end{itemize}
+Squaring~\eqref{eq:hankel_env} for $t \ge 100$ is formally checked in Lean Theorem~9 (\path{bessel_asymptotic_tail_envelope}), completing~(ii) and~(iii).
+\end{proof}
+
+\begin{proposition}[Continuous 2D Easy-Plane XXZ Subinterval Envelope]\label{prop:xxz_2d}
+Let $0 \le \Delta_a < \Delta_b < 1$, and let $e_b^{\mathrm{LB}}(\Delta_a), e_b^{\mathrm{LB}}(\Delta_b)$ and $e_b^{\mathrm{UB}}(\Delta_b)$ be certified exact-$\QQ$ ground-state bond-energy bounds for~\eqref{eq:H_XXZ} on $\ZZ^2$. Set $e_{zz}^{\mathrm{UB}}(\Delta_b) := \bigl(\frac{3}{8} - e_b^{\mathrm{LB}}(\Delta_b)\bigr)/(1 - \Delta_b)$. Then for \emph{every} $\Delta \in [\Delta_a, \Delta_b]$ and every $u = \gamma(k) \in [-1, 1]$:
+\begin{enumerate}
+    \item[(i)] $e_b^{\mathrm{LB}}(\Delta_a) \le e_b(\Delta) \le e_b^{\mathrm{UB}}(\Delta_b)$, $0 \le e_{zz}(\Delta) \le e_{zz}^{\mathrm{UB}}(\Delta_b)$, and $e_{xy}(\Delta) = e_b(\Delta) - \Delta e_{zz}(\Delta) \ge e_b^{\mathrm{LB}}(\Delta_a) - \Delta_b e_{zz}^{\mathrm{UB}}(\Delta_b)$.
+    \item[(ii)] Eliminating $e_{xy} = e_b - \Delta e_{zz}$ in~\eqref{eq:C_xx} yields the exact identity
+    \[
+    \frac{C_k^{xx}(\Delta)}{2} \;=\; (1 + \Delta u)\,e_b(\Delta) \;+\; \bigl[\Delta + (2 - \Delta^2)u\bigr]\, e_{zz}(\Delta),
+    \]
+    which is bounded uniformly for all $\Delta \in [\Delta_a, \Delta_b]$ and $e_{zz} \in [0, e_{zz}^{\mathrm{UB}}(\Delta_b)]$ by the piecewise-affine function
+    \begin{equation}\label{eq:Cd_xxz}
+    C_d(u) \;:=\; \bigl(1 + \Delta_+(u)\,u\bigr)\, e_b^{\mathrm{UB}}(\Delta_b) \;+\; \max\!\Bigl(0,\; \Delta_b + \bigl(2 - \Delta_-(u)^2\bigr) u\Bigr)\, e_{zz}^{\mathrm{UB}}(\Delta_b),
+    \end{equation}
+    where $(\Delta_+(u), \Delta_-(u)) = (\Delta_b, \Delta_a)$ for $u \ge 0$ and $(\Delta_a, \Delta_b)$ for $u < 0$ (modes with $\Delta + (2-\Delta^2)u < 0$ use $e_{zz} \ge 0$ from Lemma~\ref{lem:rp_sign}(i)).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $e_b(\Delta)$ is convex with subgradient $e_{zz}(\Delta) \ge 0$, both $e_b(\Delta)$ and $e_{zz}(\Delta)$ are nondecreasing on $[0, 1)$, giving~(i) via Theorem~\ref{thm:star}(b) at $\Delta_b$. For~(ii), $1 + \Delta u \ge 0$ on $[-1, 1]$ is bounded above by $1 + \Delta_+(u)u$ times $e_b^{\mathrm{UB}}(\Delta_b)$, while $\Delta + (2-\Delta^2)u$ is bounded above by $\Delta_b + (2-\Delta_a^2)u$ for $u \ge 0$ and by $\Delta_b + (2-\Delta_b^2)u$ for $u < 0$; taking $\max(0, \cdot)$ handles the sign change at $u = -\Delta_b/(2-\Delta_b^2)$ cleanly via $e_{zz} \ge 0$.
+\end{proof}
+
+Polynomial dominance $Q(u) \ge f(u)$ on $[-1, 1]$ is certified by adaptive bisection using pure-integer ($2^{-96}$) interval-tracked centered Taylor evaluation of $Q(u)$. For Heisenberg AF ($d=3,4,5$), $e_{\mathrm{UB}} = \frac{d+1}{4d}$ is $\beta$-independent, $e(\beta')$ is nondecreasing, and $\beta' \mapsto g_{\mathrm{FB}}^{\mathrm{AF}}(\gamma(k);\beta')$ is strictly decreasing, so verifying $\beta_{\mathrm{cert}}$ certifies the entire half-line $[\beta_{\mathrm{cert}}, \infty)$ in one step. For Quantum XY ($d=3,4,5$), we partition $[\beta_{\mathrm{cert}}, \beta_{\mathrm{cap}}]$ into $2$--$5$ contiguous rational subintervals using~\eqref{eq:ezz_subinterval}, and verify the infinite tail $[\beta_{\mathrm{cap}}, \infty)$ under the unconditional all-$\beta'$ bound $e_{zz}(\beta') \le \frac{1}{4}$ ($\beta_{\mathrm{cap}} = \frac{12}{5}, \frac{6}{5}, \frac{4}{5}$ for $d=3,4,5$).
+
+\section{Numerical Results, Lean~4 Formalization, and Discussion}\label{sec:results}
+
+\subsection{Summary of Certified Benchmarks}
+
+Running \path{src/verify_zero_float.py} (Ubuntu~24.04, Python~3.12.3 stdlib) certifies all 14/14 benchmarks in pure exact-$\QQ$ ($153.0\,\mathrm{s}$ end-to-end; complete intermediate audit in Appendix Table~\ref{tab:audit}). Figures~\ref{fig:finT} and~\ref{fig:T0} compare the certified bounds against the reproducible baselines from \path{src/compute_baselines.py}:
+\begin{enumerate}
+    \item \textbf{Unified resolution of the DLS/KLS dimensional crossover:} Under identical energy inputs, KLS ($\alpha=0$) beats DLS ($\alpha\to\infty$) in $d=3,4$ AF and $d=3$ XY, while DLS beats KLS in $d=5$ AF and $d=4,5$ XY. Interior cutoffs $\alpha^* \in [\frac{1}{4}, \frac{3}{4}]$ strictly beat $\max(\mathrm{DLS}, \mathrm{KLS})$ in every single dimension (by $+59.6\%$ in 3D AF, $+46.0\%$ in 4D AF, $+13.5\%$ in 3D XY).
+    \item \textbf{Synergy of $\lambda$-convexity and cutoff weights in Quantum XY:} In 3D finite-$T$ XY, Theorem~\ref{thm:star} lifts DLS by $15.6\times$ (from $0.02803$ to $0.43821$) and KLS from $0.48171$ to $0.51519$, after which $\alpha = 1/2$ lifts the certified full-half-line threshold to $T_c \ge 100/171 \ge 0.584795$ ($20.9\times$ raw DLS, closing $56.8\%$ of the gap from raw DLS to QMC $T_c \approx 1.008$~\cite{CarrasquillaRigol2012}). At $T=0$ in 2D XY, the weighted $3\times 3$ cluster + $\lambda$-convexity lifts KLS ($\alpha=0$) from $0.0115$~\cite{KLS1988PRL} to $0.015141$ ($+31.7\%$), and $\alpha = 3/10$ contributes a further $+20.9\%$ pure cutoff gain to $m_{xy}^2 \ge 0.018310$ ($+59.2\%$ total).
+    \item \textbf{Continuous 2D easy-plane XXZ LRO certification:} Proposition~\ref{prop:xxz_2d} certifies $m_{xy}^2(\Delta) \ge 0.000645 > 0$ uniformly across the continuous interval $\Delta \in [0, 3/20 = 0.15]$ via three contiguous subintervals ($[0, 0.05]$, $[0.05, 0.10]$, $[0.10, 0.15]$), improving Kubo--Kishi's~\cite{KuboKishi1988} $\Delta < 0.13$ window by $+15.4\%$ with zero floating-point arithmetic, while remaining below Nishimori et al.'s~\cite{NishimoriOzeki1989,NishimoriEtAl1989} $\Delta < 0.20$ threshold obtained with larger numerical energy bounds.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_finite_T_benchmarks.pdf}
+\caption{\textbf{Group A: Full half-line finite-$T$ critical temperature lower bounds ($d=3,4,5$).} Comparison of same-energy DLS ($\alpha\to\infty$), same-energy KLS ($\alpha=0$), and our exact-$\QQ$ full half-line certified bounds $T_{\mathrm{cert}}$ for (a) spin-$1/2$ Heisenberg AF and (b) spin-$1/2$ Quantum XY, alongside 3D QMC references ($T_c \approx 0.946$~\cite{Sandvik1998} and $T_c \approx 1.008$~\cite{CarrasquillaRigol2012}).}
+\label{fig:finT}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_T0_condensates_and_2d_xxz.pdf}
+\caption{\textbf{Group B: Zero-temperature condensates and continuous 2D easy-plane XXZ LRO window.} (a) Uniform exact-$\QQ$ certified step lower bounds on $m_{xy}^2(\Delta)$ across $\Delta \in [0, 0.15]$, compared with KLS (1988 \emph{PRL}~\cite{KLS1988PRL}), Kubo--Kishi (1988 \emph{PRL}~\cite{KuboKishi1988}), and Nishimori et al.\ (1989~\cite{NishimoriEtAl1989}). (b) Pure cutoff-weight gain ($\alpha^* > 0$ vs.\ same-energy KLS $\alpha = 0$) at $T=0$ across $d = 2, 3, 4, 5$.}
+\label{fig:T0}
+\end{figure}
+
+\subsection{Scope of the Standalone Pure-Init Lean~4.36.0 Formalization}
+
+To keep the formalization boundary completely transparent: the 14 numerical bounds in Theorems~\ref{thm:groupA}--\ref{thm:groupB} are machine-checked end-to-end by the AST-audited zero-float Python verifier \path{src/verify_zero_float.py}, whereas the companion Lean~4.36.0 module \path{lean/QuantumCutoffIRBounds.lean} (pure \texttt{Init}, zero imports, zero \texttt{sorry}, zero \texttt{native\_decide}, compiling cleanly under \texttt{lean -DwarningAsError=true} with core axioms only) formally proves 10 core algebraic/spectral/analytic lemmas and performs 3 cleared-integer summary/parity checks:
+\begin{itemize}
+    \item \textbf{Theorems 1--5:} Exact $(2d+1)$-site XXZ star radicand factorization~\eqref{eq:radicand_exact}, easy-plane and easy-axis sector monotonicity, exact level crossing at $\lambda = 1$, and unique global minimization of the $\lambda$-convexity secant at $\lambda = 1$ for all $d \ge 2$.
+    \item \textbf{Theorems 6--10:} Exact pole and square-root singularity cancellations, cutoff-weight dominance, the squared Bessel asymptotic tail inequality ($x \ge 100$), and the elementary Hankel envelope $(1 - v)^{-1/2} \le 1 + \frac{1}{2}v + \frac{3}{8}v^2 + \frac{5}{8}v^3$ for all $v \in [0, \frac{1}{2}]$ used in Lemma~\ref{lem:Id_Jd}.
+    \item \textbf{Theorems 11--13 (zero axioms):} Cleared-integer summary/parity checks confirming that the 14 exported thresholds and margins from \path{results/zero_float_report.json} are strictly positive and exceed the reproducible baselines in \path{results/baselines.json}.
+\end{itemize}
+
+\subsection{Limitations and Open Directions}
+
+Two clear limitations remain. First, our elementary single-cutoff infrared sum rule with $3\times 3$ cluster bounds does not reach the 2D $T=0$ isotropic Heisenberg point $\Delta = 1$ (nor does it surpass Nishimori et al.'s $\Delta < 0.20$ bound~\cite{NishimoriEtAl1989}); pushing the 2D XXZ zero-float window beyond $\Delta = 0.20$ within the present framework would require replacing the $3\times 3$ cluster by a $4\times 4$ symmetry-reduced PSD/variational certificate. Second, in 3D finite-$T$ models, our bounds $T_c^{\mathrm{AF}} \ge 0.2500$ (QMC $0.946$) and $T_c^{\mathrm{XY}} \ge 0.5848$ (QMC $1.008$) remain separated from the true critical points due to the one-mode Falk--Bruch decoupling and $8$-site cluster free-energy sandwiches.
+
+\section*{Reproducibility and Artifact Availability}
+
+All code, certificates, reports, baselines, Lean~4.36.0 proofs, and tests are released under the MIT license at \url{https://github.com/lluiseriksson/quantum-cutoff-ir-bounds} (tag \texttt{v1.0.0}):
+\begin{itemize}
+    \item \path{src/discover_certificates.py}: regenerates \path{certificates/quantum_cutoff_certs.json} ($599.2\text{ KB}$).
+    \item \path{src/verify_zero_float.py}: AST-audited stdlib-only exact-$\QQ$ verifier producing \path{results/zero_float_report.json} ($14/14$ PASS).
+    \item \path{src/compute_baselines.py}: reproduces all same-energy and classical baselines in \path{results/baselines.json}.
+    \item \path{lean/QuantumCutoffIRBounds.lean}: standalone pure-\texttt{Init} Lean~4.36.0 module ($13$ theorems, $0$ \texttt{sorry}, $0$ warnings).
+    \item \path{tests/test_verify.py}: automated \texttt{pytest} suite ($7/7$ PASS) verifying AST audit, all $14/14$ benchmarks, baselines, Lean compilation, and exact JSON $\leftrightarrow$ Lean $\leftrightarrow$ LaTeX parity.
+\end{itemize}
+
+\appendix
+\section{Exact-\texorpdfstring{$\QQ$}{Q} Intermediate Audit Table}\label{app:audit}
+
+Table~\ref{tab:audit} reports the exact directed-rounded intermediate quantities verified by \path{src/verify_zero_float.py} (\path{results/zero_float_report.json}) for all 14 benchmarks, enabling direct audit from the manuscript alone: in every row, $\mathrm{RHS} - I_{\mathrm{UB}} = (1+\alpha)\,m_Q^2 > 0$ (within directed 6-digit floor/ceiling rounding), where $I_{\mathrm{UB}} = \text{Sing.\ Term} + \sum_{n=0}^{24} q_n \mu_{d,n}$. For Group~A XY rows, the first subinterval $[\beta_{\mathrm{cert}}, \beta_1]$ (tightest margin) is tabulated; all remaining subintervals and the infinite tail $[\beta_{\mathrm{cap}}, \infty)$ have strictly larger certified margins ($m_{\mathrm{tail}}^2 = 0.001895, 0.006144, 0.005893$ for $d=3,4,5$).
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Complete Exact-$\QQ$ Intermediate Audit Table (All 14 Benchmarks, Directed Rounding).} Lower bounds ($\phi_{\mathrm{LB}}, e_{\mathrm{LB}}, \mathrm{RHS}, m_Q^2$) are rounded downward; upper bounds ($\phi_{\mathrm{UB}}, e_{\mathrm{UB}}, e_{zz}^{\mathrm{UB}}, \text{Sing.}, \sum q_n \mu_{d,n}, I_{\mathrm{UB}}$) are rounded upward.}
+\label{tab:audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Benchmark & $\beta$ / $\Delta$ & $\phi_{\mathrm{LB}}$ & $\phi_{\mathrm{UB}}(\beta_0)$ & $e_{\mathrm{LB}}$ & $e_{\mathrm{UB}}$ & $e_{zz}^{\mathrm{UB}}$ & Sing.\ Term & $\sum q_n \mu_{d,n}$ & $I_{\mathrm{UB}}$ & $\mathrm{RHS}$ & $m_Q^2$ \\
+\midrule
+3D Heis fin-$T$ & $\beta=4$ ($\beta_0=\frac{3}{5}$) & $3.300451$ & $0.918566$ & $0.233518$ & $0.333334$ & --- & $0.078979$ & $+0.060962$ & $0.139941$ & $0.140339$ & $0.000319$ \\
+4D Heis fin-$T$ & $\beta=\frac{29}{20}$ ($\beta_0=\frac{1}{10}$) & $1.478979$ & $0.726780$ & $0.139296$ & $0.312500$ & --- & $0.160299$ & $+0.009607$ & $0.169906$ & $0.171432$ & $0.001017$ \\
+5D Heis fin-$T$ & $\beta=\frac{22}{25}$ ($\beta_0=\frac{1}{20}$) & $1.124443$ & $0.705797$ & $0.100878$ & $0.300000$ & --- & $0.197135$ & $-0.039656$ & $0.157479$ & $0.158626$ & $0.000765$ \\
+3D XY fin-$T$ & $\beta=\frac{171}{100}$ ($\beta_0=\frac{3}{5}$) & $1.324009$ & $0.829960$ & $0.148363$ & $0.288676$ & $0.148572$ & $0.221694$ & $-0.023642$ & $0.198052$ & $0.199181$ & $0.000753$ \\
+4D XY fin-$T$ & $\beta=\frac{101}{100}$ ($\beta_0=\frac{1}{10}$) & $1.034134$ & $0.713016$ & $0.088219$ & $0.279509$ & $0.229196$ & $0.268487$ & $-0.038259$ & $0.230227$ & $0.231609$ & $0.000790$ \\
+5D XY fin-$T$ & $\beta=\frac{7}{10}$ ($\beta_0=\frac{1}{20}$) & $0.911616$ & $0.700940$ & $0.064823$ & $0.273862$ & $0.239952$ & $0.289131$ & $-0.070026$ & $0.219105$ & $0.219911$ & $0.000461$ \\
+\midrule
+2D XY $T=0$ & $\Delta=0$ & --- & --- & $0.264634$ & $0.294955$ & $0.110366$ & $0.424529$ & $-0.241014$ & $0.183514$ & $0.207317$ & $0.018310$ \\
+2D XXZ sub 1 & $\Delta \in [0, \frac{1}{20}]$ & --- & --- & $0.264634$ & $0.298150$ & $0.114715$ & $0.437716$ & $-0.249273$ & $0.188443$ & $0.204449$ & $0.012313$ \\
+2D XXZ sub 2 & $\Delta \in [\frac{1}{20}, \frac{1}{10}]$ & --- & --- & $0.266021$ & $0.301448$ & $0.119482$ & $0.451078$ & $-0.257625$ & $0.193453$ & $0.202036$ & $0.006603$ \\
+2D XXZ sub 3 & $\Delta \in [\frac{1}{10}, \frac{3}{20}]$ & --- & --- & $0.267466$ & $0.304853$ & $0.124737$ & $0.464557$ & $-0.266017$ & $0.198539$ & $0.199378$ & $0.000645$ \\
+3D Heis $T=0$ & $T=0$ & --- & --- & $0.275069$ & $0.333334$ & --- & $0.483550$ & $-0.335565$ & $0.147984$ & $0.166689$ & $0.014389$ \\
+3D XY $T=0$ & $T=0$ & --- & --- & $0.256483$ & $0.288676$ & $0.076850$ & $0.314884$ & $-0.222244$ & $0.092640$ & $0.178241$ & $0.071335$ \\
+4D Heis $T=0$ & $T=0$ & --- & --- & $0.254464$ & $0.312500$ & --- & $0.449159$ & $-0.331748$ & $0.117410$ & $0.159821$ & $0.032624$ \\
+4D XY $T=0$ & $T=0$ & --- & --- & $0.251116$ & $0.279509$ & $0.061384$ & $0.288066$ & $-0.215701$ & $0.072364$ & $0.175558$ & $0.085995$ \\
+5D Heis $T=0$ & $T=0$ & --- & --- & $0.252740$ & $0.300000$ & --- & $0.398751$ & $-0.316515$ & $0.082235$ & $0.134246$ & $0.043343$ \\
+5D XY $T=0$ & $T=0$ & --- & --- & $0.250683$ & $0.273862$ & $0.049317$ & $0.272093$ & $-0.209518$ & $0.062574$ & $0.175341$ & $0.093973$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Anderson1951}
+P.~W. Anderson,
+``Limits on the energy of the antiferromagnetic ground state,''
+\emph{Physical Review} \textbf{83}(6), 1260 (1951).
+\url{https://doi.org/10.1103/PhysRev.83.1260}
+
+\bibitem{CarrasquillaRigol2012}
+J.~Carrasquilla and M.~Rigol,
+``Superfluid to normal phase transition in strongly correlated bosons in two and three dimensions,''
+\emph{Physical Review A} \textbf{86}(4), 043629 (2012).
+\url{https://doi.org/10.1103/PhysRevA.86.043629}
+
+\bibitem{DLS1978}
+F.~J. Dyson, E.~H. Lieb, and B.~Simon,
+``Phase transitions in quantum spin systems with isotropic and nonisotropic interactions,''
+\emph{Journal of Statistical Physics} \textbf{18}(4), 335--383 (1978).
+\url{https://doi.org/10.1007/BF01106729}
+
+\bibitem{FalkBruch1969}
+H.~Falk and L.~W. Bruch,
+``Susceptibility and fluctuation,''
+\emph{Physical Review} \textbf{180}(2), 442--444 (1969).
+\url{https://doi.org/10.1103/PhysRev.180.442}
+
+\bibitem{FILS1978}
+J.~Fr\"ohlich, R.~Israel, E.~H. Lieb, and B.~Simon,
+``Phase transitions and reflection positivity. I. General theory and long range lattice models,''
+\emph{Communications in Mathematical Physics} \textbf{62}(1), 1--34 (1978).
+\url{https://doi.org/10.1007/BF01940327}
+
+\bibitem{Golden1965}
+S.~Golden,
+``Lower bounds for the Helmholtz function,''
+\emph{Physical Review} \textbf{137}(4B), B1127--B1128 (1965).
+\url{https://doi.org/10.1103/PhysRev.137.B1127}
+
+\bibitem{Joyce1972}
+G.~S. Joyce,
+``Lattice Green function for the simple cubic lattice,''
+\emph{Journal of Physics A: General Physics} \textbf{5}(8), L65--L68 (1972).
+\url{https://doi.org/10.1088/0305-4470/5/8/001}
+
+\bibitem{KLS1988JSP}
+T.~Kennedy, E.~H. Lieb, and B.~S. Shastry,
+``Existence of N\'eel order in some spin-$1/2$ Heisenberg antiferromagnets,''
+\emph{Journal of Statistical Physics} \textbf{53}(5--6), 1019--1030 (1988).
+\url{https://doi.org/10.1007/BF01023854}
+
+\bibitem{KLS1988PRL}
+T.~Kennedy, E.~H. Lieb, and B.~S. Shastry,
+``The $XY$ model has long-range order for all spins and all dimensions greater than one,''
+\emph{Physical Review Letters} \textbf{61}(22), 2582--2584 (1988).
+\url{https://doi.org/10.1103/PhysRevLett.61.2582}
+
+\bibitem{KuboKishi1988}
+K.~Kubo and T.~Kishi,
+``Existence of long-range order in the $XXZ$ model,''
+\emph{Physical Review Letters} \textbf{61}(22), 2585--2587 (1988).
+\url{https://doi.org/10.1103/PhysRevLett.61.2585}
+
+\bibitem{NishimoriOzeki1989}
+H.~Nishimori and Y.~Ozeki,
+``Ground-state long-range order in the two-dimensional $XXZ$ model,''
+\emph{Journal of the Physical Society of Japan} \textbf{58}(3), 1027--1030 (1989).
+\url{https://doi.org/10.1143/JPSJ.58.1027}
+
+\bibitem{NishimoriEtAl1989}
+H.~Nishimori, K.~Kubo, Y.~Ozeki, Y.~Tomita, and T.~Kishi,
+``Long-range order in the $XXZ$ model,''
+\emph{Journal of Statistical Physics} \textbf{55}(1--2), 259--277 (1989).
+\url{https://doi.org/10.1007/BF01042599}
+
+\bibitem{Ruelle1969}
+D.~Ruelle,
+\emph{Statistical Mechanics: Rigorous Results},
+W.~A. Benjamin, New York (1969).
+
+\bibitem{Sandvik1998}
+A.~W. Sandvik,
+``Critical temperature and the transition from quantum to classical order parameter fluctuations in the three-dimensional Heisenberg antiferromagnet,''
+\emph{Physical Review Letters} \textbf{80}(23), 5196--5199 (1998).
+\url{https://doi.org/10.1103/PhysRevLett.80.5196}
+
+\bibitem{Simon2005}
+B.~Simon,
+\emph{Trace Ideals and Their Applications}, 2nd ed.,
+Mathematical Surveys and Monographs, Vol.~120, American Mathematical Society, Providence, RI (2005).
+
+\bibitem{Thompson1965}
+C.~J. Thompson,
+``Inequality with applications in statistical mechanics,''
+\emph{Journal of Mathematical Physics} \textbf{6}(11), 1812--1813 (1965).
+\url{https://doi.org/10.1063/1.1704727}
+
+\bibitem{Watson1939}
+G.~N. Watson,
+``Three triple integrals,''
+\emph{Quarterly Journal of Mathematics} \textbf{10}(1), 266--276 (1939).
+\url{https://doi.org/10.1093/qmath/os-10.1.266}
+
+\end{thebibliography}
+
+\end{document}
